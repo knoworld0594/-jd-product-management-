@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>商品库管理</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: #f5f7fa;
+            color: #333;
+            min-height: 100vh;
+            display: flex;
+        }
+        .sidebar-nav {
+            width: 220px;
+            flex-shrink: 0;
+            background: linear-gradient(180deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            display: flex;
+            flex-direction: column;
+            position: fixed;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            z-index: 100;
+            box-shadow: 2px 0 10px rgba(0,0,0,0.08);
+        }
+        .sidebar-logo {
+            padding: 24px 20px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        .sidebar-logo h1 {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+        .sidebar-logo p {
+            font-size: 12px;
+            opacity: 0.7;
+        }
+        .sidebar-menu {
+            flex: 1;
+            padding: 12px 10px;
+            overflow-y: auto;
+        }
+        .sidebar-menu a {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 11px 14px;
+            color: rgba(255,255,255,0.85);
+            text-decoration: none;
+            font-size: 14px;
+            border-radius: 8px;
+            margin-bottom: 4px;
+            transition: all 0.2s;
+        }
+        .sidebar-menu a:hover {
+            background: rgba(255,255,255,0.12);
+            color: white;
+        }
+        .sidebar-menu a.active {
+            background: rgba(255,255,255,0.2);
+            color: white;
+            font-weight: 500;
+        }
+        .sidebar-menu a .menu-icon {
+            width: 18px;
+            text-align: center;
+            font-size: 16px;
+        }
+        .sidebar-footer {
+            padding: 16px 14px;
+            border-top: 1px solid rgba(255,255,255,0.1);
+        }
+        .sidebar-user {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+        .sidebar-user .avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 15px;
+            font-weight: 600;
+        }
+        .sidebar-user .user-name {
+            font-size: 13px;
+            font-weight: 500;
+        }
+        .sidebar-user .user-role {
+            font-size: 11px;
+            opacity: 0.7;
+            margin-top: 2px;
+        }
+        .sidebar-footer .logout-btn {
+            width: 100%;
+            background: rgba(255,255,255,0.15);
+            color: white;
+            border: 1px solid rgba(255,255,255,0.2);
+            padding: 8px 14px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: all 0.2s;
+        }
+        .sidebar-footer .logout-btn:hover {
+            background: rgba(255,255,255,0.25);
+        }
+        .main-wrapper {
+            flex: 1;
+            margin-left: 220px;
+            min-width: 0;
+            min-height: 100vh;
+        }
+        .container { max-width: 1400px; margin: 24px auto; padding: 0 24px; }
+        .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
+        .stat-card { background: white; border-radius: 12px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); }
+        .stat-value { font-size: 28px; font-weight: 600; color: #333; }
+        .stat-label { font-size: 13px; color: #999; margin-top: 4px; }
+        .card { background: white; border-radius: 12px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); margin-bottom: 24px; }
+        .card-title { font-size: 16px; font-weight: 600; margin-bottom: 16px; }
+        .filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+        .form-group { display: flex; flex-direction: column; gap: 6px; }
+        .form-group label { font-size: 13px; color: #666; }
+        .form-group input, .form-group select { padding: 8px 12px; border: 1px solid #e4e6eb; border-radius: 6px; font-size: 14px; outline: none; transition: border-color 0.2s; }
+        .form-group input:focus, .form-group select:focus { border-color: #667eea; }
+
+        .search-select {
+            position: relative;
+            width: 100%;
+        }
+        .search-select-input {
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid #e4e6eb;
+            border-radius: 6px;
+            font-size: 14px;
+            outline: none;
+            box-sizing: border-box;
+            cursor: pointer;
+            transition: border-color 0.2s;
+        }
+        .search-select-input:focus { border-color: #667eea; }
+        .search-select-dropdown {
+            position: absolute;
+            top: calc(100% + 4px);
+            left: 0;
+            right: 0;
+            max-height: 280px;
+            overflow-y: auto;
+            background: white;
+            border: 1px solid #e4e6eb;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+            z-index: 100;
+            display: none;
+        }
+        .search-select-dropdown.show { display: block; }
+        .search-select-option {
+            padding: 8px 12px;
+            font-size: 13px;
+            cursor: pointer;
+            color: #333;
+            border-bottom: 1px solid #f5f5f5;
+        }
+        .search-select-option:hover { background: #f0f3ff; color: #667eea; }
+        .search-select-option.selected { background: #eef1ff; color: #667eea; }
+        .search-select-empty {
+            padding: 12px;
+            text-align: center;
+            color: #999;
+            font-size: 13px;
+        }
+
+        .category-filter-bar {
+            padding: 12px 16px;
+            background: #fafbfc;
+            border-top: 1px solid #f0f0f0;
+            border-bottom: 1px solid #f0f0f0;
+            margin-bottom: 16px;
+        }
+        .category-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 6px 0;
+            flex-wrap: wrap;
+        }
+        .category-label {
+            font-size: 13px;
+            color: #999;
+            min-width: 60px;
+            flex-shrink: 0;
+        }
+        .category-tags {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            flex: 1;
+        }
+        .category-tag {
+            padding: 4px 12px;
+            font-size: 13px;
+            color: #666;
+            background: white;
+            border: 1px solid #e4e6eb;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .category-tag:hover {
+            border-color: #667eea;
+            color: #667eea;
+        }
+        .category-tag.active {
+            background: #fff1f0;
+            border-color: #ff4d4f;
+            color: #ff4d4f;
+        }
+        .category-tag.all {
+            color: #333;
+        }
+        .category-more {
+            font-size: 13px;
+            color: #667eea;
+            cursor: pointer;
+            padding: 4px 8px;
+            transition: color 0.2s;
+        }
+        .category-more:hover {
+            color: #5568d3;
+        }
+
+        .search-bar { display: flex; gap: 12px; margin-bottom: 16px; }
+        .search-bar input { flex: 1; padding: 10px 16px; border: 1px solid #e4e6eb; border-radius: 8px; font-size: 15px; outline: none; transition: border-color 0.2s; }
+        .search-bar input:focus { border-color: #667eea; }
+        .search-bar .btn { padding: 10px 28px; font-size: 15px; }
+        .btn-row { display: flex; gap: 12px; align-items: flex-end; }
+        .btn { padding: 8px 20px; border: none; border-radius: 6px; font-size: 14px; cursor: pointer; transition: all 0.2s; }
+        .btn-primary { background: linear-gradient(135deg, #667eea, #764ba2); color: white; }
+        .btn-primary:hover { opacity: 0.9; }
+        .btn-success { background: #52c41a; color: white; }
+        .btn-success:hover { background: #49ad17; }
+        .goods-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; margin-top: 20px; }
+        .goods-card { background: white; border-radius: 10px; overflow: hidden; border: 1px solid #eee; transition: all 0.2s; cursor: pointer; }
+        .goods-card:hover { box-shadow: 0 4px 16px rgba(0,0,0,0.1); transform: translateY(-2px); }
+        .goods-img { width: 100%; height: 240px; object-fit: cover; background: #f5f5f5; }
+        .goods-info { padding: 12px; }
+        .goods-name { font-size: 14px; color: #333; line-height: 1.4; margin-bottom: 8px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 40px; }
+        .goods-price { font-size: 18px; font-weight: 600; color: #ff4d4f; }
+        .goods-price small { font-size: 12px; font-weight: normal; }
+        .goods-meta { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; font-size: 12px; color: #999; }
+        .commission { color: #52c41a; font-weight: 500; }
+        .shop { font-size: 12px; color: #666; margin-top: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .pagination { display: flex; justify-content: center; align-items: center; gap: 8px; margin-top: 24px; }
+        .page-btn { padding: 6px 14px; border: 1px solid #e4e6eb; background: white; border-radius: 6px; cursor: pointer; font-size: 14px; }
+        .page-btn.active { background: #667eea; color: white; border-color: #667eea; }
+        .page-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .sync-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; align-items: end; }
+        .log-item { padding: 12px; border-bottom: 1px solid #f0f0f0; display: flex; justify-content: space-between; align-items: center; }
+        .log-item:last-child { border-bottom: none; }
+        .log-info { font-size: 14px; color: #333; }
+        .log-time { font-size: 12px; color: #999; }
+        .log-status { padding: 2px 8px; border-radius: 4px; font-size: 12px; }
+        .log-status.success { background: #f6ffed; color: #52c41a; }
+        .log-status.failed { background: #fff2f0; color: #ff4d4f; }
+        .loading { text-align: center; padding: 40px; color: #999; }
+        .spinner { width: 32px; height: 32px; border: 3px solid #f3f3f3; border-top: 3px solid #667eea; border-radius: 50%; animation: spin 1s linear infinite; margin: 0 auto 12px; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        .empty { text-align: center; padding: 60px 20px; color: #999; }
+        .empty-icon { font-size: 48px; margin-bottom: 12px; }
+        .source-tag { display: inline-block; padding: 2px 6px; border-radius: 4px; font-size: 11px; margin-right: 4px; }
+        .source-jd { background: #e6f7ff; color: #1890ff; }
+        .source-huajuanyun { background: #fff7e6; color: #fa8c16; }
+    </style>
+</head>
+<body>
+    <div class="sidebar-nav">
+        <div class="sidebar-logo">
+            <h1>京东联盟</h1>
+            <p>商品管理系统</p>
+        </div>
+        <div class="sidebar-menu">
+            <a href="/">
+                <span class="menu-icon">🔍</span>
+                <span>商品搜索</span>
+            </a>
+            <a href="/library" class="active">
+                <span class="menu-icon">📦</span>
+                <span>商品库</span>
+            </a>
+            <a href="/pids">
+                <span class="menu-icon">💰</span>
+                <span>PID管理</span>
+            </a>
+            <a href="/promotion">
+                <span class="menu-icon">📝</span>
+                <span>线报商品</span>
+            </a>
+            <a href="/users" id="navUsers" style="display:none;">
+                <span class="menu-icon">👥</span>
+                <span>账号管理</span>
+            </a>
+        </div>
+        <div class="sidebar-footer" id="userInfo" style="display:none;">
+            <div class="sidebar-user">
+                <div class="avatar" id="userAvatar">A</div>
+                <div>
+                    <div class="user-name" id="userName"></div>
+                    <div class="user-role" id="userRole"></div>
+                </div>
+            </div>
+            <button class="logout-btn" onclick="logout()">退出登录</button>
+        </div>
+    </div>
+
+    <div class="main-wrapper">
+    <div class="container">
+        <div class="stats-row">
+            <div class="stat-card">
+                <div class="stat-value" id="statTotal">0</div>
+                <div class="stat-label">商品总数</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="statCategories">0</div>
+                <div class="stat-label">分类数量</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="statSources">0</div>
+                <div class="stat-label">数据来源</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="statLastSync">-</div>
+                <div class="stat-label">最后同步</div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-title">同步商品数据</div>
+            <div class="sync-form">
+                <div class="form-group">
+                    <label>数据来源</label>
+                    <select id="syncSource">
+                        <option value="huajuanyun">🌸 花卷云</option>
+                        <option value="jd">🔵 京东直连</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>关键词</label>
+                    <input type="text" id="syncKeyword" placeholder="例如：女装、手机" value="女装">
+                </div>
+                <div class="form-group">
+                    <label>同步页数</label>
+                    <select id="syncMaxPages">
+                        <option value="5">5页 (150条)</option>
+                        <option value="10" selected>10页 (300条)</option>
+                        <option value="20">20页 (600条)</option>
+                        <option value="50">50页 (1500条)</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>PID (可选)</label>
+                    <input type="text" id="syncPid" placeholder="格式：联盟ID_应用ID_推广位ID">
+                </div>
+                <div class="btn-row">
+                    <button class="btn btn-success" onclick="startSync()" id="syncBtn">开始同步</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-title">商品搜索</div>
+            <div class="search-bar">
+                <input type="text" id="filterKeyword" placeholder="搜索商品名称..." onkeypress="if(event.key==='Enter')loadGoods(1)">
+                <button class="btn btn-primary" onclick="loadGoods(1)">搜索</button>
+            </div>
+            <div class="category-filter-bar">
+                <div class="category-row">
+                    <span class="category-label">一级类目</span>
+                    <div class="category-tags" id="filterCid1Tags"></div>
+                    <span class="category-more" onclick="toggleLibMore('filterCid1')" id="filterCid1More">更多</span>
+                </div>
+                <div class="category-row" id="filterCid2Row" style="display:none;">
+                    <span class="category-label">二级类目</span>
+                    <div class="category-tags" id="filterCid2Tags"></div>
+                    <span class="category-more" onclick="toggleLibMore('filterCid2')" id="filterCid2More">更多</span>
+                </div>
+                <div class="category-row" id="filterCid3Row" style="display:none;">
+                    <span class="category-label">三级类目</span>
+                    <div class="category-tags" id="filterCid3Tags"></div>
+                    <span class="category-more" onclick="toggleLibMore('filterCid3')" id="filterCid3More">更多</span>
+                </div>
+            </div>
+            <div class="filters">
+                <div class="form-group">
+                    <label>最低价格</label>
+                    <input type="number" id="filterMinPrice" placeholder="元">
+                </div>
+                <div class="form-group">
+                    <label>最高价格</label>
+                    <input type="number" id="filterMaxPrice" placeholder="元">
+                </div>
+                <div class="form-group">
+                    <label>最低佣金比例</label>
+                    <input type="number" id="filterMinComm" placeholder="%">
+                </div>
+                <div class="form-group">
+                    <label>排序方式</label>
+                    <select id="filterSortBy">
+                        <option value="updated_at">更新时间</option>
+                        <option value="lowest_coupon_price">价格</option>
+                        <option value="commission_share">佣金比例</option>
+                        <option value="commission">佣金金额</option>
+                        <option value="in_order_count_30_days">30天销量</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>排序方向</label>
+                    <select id="filterSortOrder">
+                        <option value="desc">降序</option>
+                        <option value="asc">升序</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>每页数量</label>
+                    <select id="filterPageSize">
+                        <option value="20">20条</option>
+                        <option value="40">40条</option>
+                        <option value="60">60条</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-title">商品列表 <span style="font-size:13px;color:#999;font-weight:normal;" id="goodsCount"></span></div>
+            <div id="goodsContainer">
+                <div class="loading">
+                    <div class="spinner"></div>
+                    <p>加载中...</p>
+                </div>
+            </div>
+            <div class="pagination" id="pagination"></div>
+        </div>
+
+        <div class="card">
+            <div class="card-title">同步日志</div>
+            <div id="syncLogs">加载中...</div>
+        </div>
+    </div>
+    </div>
+
+    <script>
+        let currentPage = 1;
+        let libCid1 = 0, libCid2 = 0, libCid3 = 0;
+
+        async function checkLogin() {
+            try {
+                const resp = await fetch('/api/auth/me');
+                const data = await resp.json();
+                if (data.code === 0 && data.data) {
+                    document.getElementById('userInfo').style.display = 'block';
+                    document.getElementById('userName').textContent = data.data.username;
+                    document.getElementById('userAvatar').textContent = data.data.username.charAt(0).toUpperCase();
+                    document.getElementById('userRole').textContent = data.data.role === 'admin' ? '管理员' : '普通用户';
+                    if (data.data.role === 'admin') {
+                        const navUsers = document.getElementById('navUsers');
+                        if (navUsers) navUsers.style.display = '';
+                    }
+                    return true;
+                }
+            } catch (e) {}
+            window.location.href = '/login';
+            return false;
+        }
+
+        async function logout() {
+            await fetch('/api/auth/logout', { method: 'POST' });
+            window.location.href = '/login';
+        }
+
+        checkLogin().then(() => {
+            loadStats();
+            loadFilterCategories();
+            loadGoods(1);
+            loadSyncLogs();
+        });
+
+        async function loadStats() {
+            try {
+                const res = await fetch('/api/library/stats');
+                const data = await res.json();
+                if (data.code === 0) {
+                    document.getElementById('statTotal').textContent = data.data.total;
+                    document.getElementById('statCategories').textContent = data.data.categories;
+                    document.getElementById('statSources').textContent = data.data.sources;
+                    document.getElementById('statLastSync').textContent = data.data.last_sync ? data.data.last_sync.substring(0, 16) : '-';
+                }
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        async function loadGoods(page) {
+            currentPage = page;
+            const container = document.getElementById('goodsContainer');
+            container.innerHTML = `
+                <div class="loading">
+                    <div class="spinner"></div>
+                    <p>加载中...</p>
+                </div>
+            `;
+
+            const params = {
+                keyword: document.getElementById('filterKeyword').value,
+                cid1: libCid1,
+                cid2: libCid2,
+                cid3: libCid3,
+                minPrice: document.getElementById('filterMinPrice').value,
+                maxPrice: document.getElementById('filterMaxPrice').value,
+                minCommissionShare: document.getElementById('filterMinComm').value,
+                sortBy: document.getElementById('filterSortBy').value,
+                sortOrder: document.getElementById('filterSortOrder').value,
+                page: page,
+                pageSize: parseInt(document.getElementById('filterPageSize').value)
+            };
+
+            try {
+                const res = await fetch('/api/library/list', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(params)
+                });
+                const data = await res.json();
+
+                if (data.code === 0) {
+                    renderGoods(data.data.list);
+                    renderPagination(data.data.total, data.data.page, data.data.pageSize);
+                    document.getElementById('goodsCount').textContent = `共 ${data.data.total} 条`;
+                } else {
+                    container.innerHTML = `<div class="empty"><div class="empty-icon">⚠️</div><p>加载失败：${data.msg}</p></div>`;
+                }
+            } catch (e) {
+                container.innerHTML = `<div class="empty"><div class="empty-icon">⚠️</div><p>加载失败：${e.message}</p></div>`;
+            }
+        }
+
+        function renderGoods(goodsList) {
+            const container = document.getElementById('goodsContainer');
+            if (!goodsList || goodsList.length === 0) {
+                container.innerHTML = `<div class="empty"><div class="empty-icon">📦</div><p>暂无商品数据，先去同步一些吧~</p></div>`;
+                return;
+            }
+
+            container.innerHTML = '<div class="goods-grid">' + goodsList.map(g => {
+                let imgUrl = '';
+                try {
+                    const imgs = JSON.parse(g.image_list || '[]');
+                    if (imgs && imgs.length > 0) imgUrl = imgs[0].url || imgs[0];
+                } catch(e) {}
+                if (!imgUrl && g.white_image) imgUrl = g.white_image;
+
+                const sourceClass = g.source === 'jd' ? 'source-jd' : 'source-huajuanyun';
+                const sourceText = g.source === 'jd' ? '京东' : '花卷云';
+
+                return `
+                    <div class="goods-card" onclick="window.open('${g.material_url ? 'https://' + g.material_url : 'https://item.jd.com/' + g.item_id + '.html'}', '_blank')">
+                        <img class="goods-img" src="${imgUrl || 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 200 200%22%3E%3Crect fill=%22%23f5f5f5%22 width=%22200%22 height=%22200%22/%3E%3Ctext x=%22100%22 y=%22100%22 text-anchor=%22middle%22 fill=%22%23ccc%22 font-size=%2214%22%3E暂无图片%3C/text%3E%3C/svg%3E'}" alt="${g.sku_name || ''}" onerror="this.style.display='none'">
+                        <div class="goods-info">
+                            <div class="goods-name">${g.sku_name || ''}</div>
+                            <div class="goods-price">
+                                <small>¥</small>${g.lowest_coupon_price || g.price || 0}
+                            </div>
+                            <div class="goods-meta">
+                                <span class="commission">佣金 ${g.commission_share || 0}%</span>
+                                <span>${g.in_order_count_30_days || 0}人付款</span>
+                            </div>
+                            <div class="shop">
+                                <span class="source-tag ${sourceClass}">${sourceText}</span>
+                                ${g.shop_name || ''}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('') + '</div>';
+        }
+
+        function renderPagination(total, page, pageSize) {
+            const totalPages = Math.ceil(total / pageSize);
+            const pagination = document.getElementById('pagination');
+            if (totalPages <= 1) {
+                pagination.innerHTML = '';
+                return;
+            }
+
+            let html = '';
+            html += `<button class="page-btn" onclick="loadGoods(${page - 1})" ${page <= 1 ? 'disabled' : ''}>上一页</button>`;
+
+            const start = Math.max(1, page - 2);
+            const end = Math.min(totalPages, page + 2);
+
+            if (start > 1) {
+                html += `<button class="page-btn" onclick="loadGoods(1)">1</button>`;
+                if (start > 2) html += '<span>...</span>';
+            }
+
+            for (let i = start; i <= end; i++) {
+                html += `<button class="page-btn ${i === page ? 'active' : ''}" onclick="loadGoods(${i})">${i}</button>`;
+            }
+
+            if (end < totalPages) {
+                if (end < totalPages - 1) html += '<span>...</span>';
+                html += `<button class="page-btn" onclick="loadGoods(${totalPages})">${totalPages}</button>`;
+            }
+
+            html += `<button class="page-btn" onclick="loadGoods(${page + 1})" ${page >= totalPages ? 'disabled' : ''}>下一页</button>`;
+
+            pagination.innerHTML = html;
+        }
+
+        async function startSync() {
+            const btn = document.getElementById('syncBtn');
+            btn.disabled = true;
+            btn.textContent = '同步中...';
+
+            const params = {
+                source: document.getElementById('syncSource').value,
+                keyword: document.getElementById('syncKeyword').value,
+                maxPages: parseInt(document.getElementById('syncMaxPages').value),
+                pid: document.getElementById('syncPid').value,
+                pageSize: 30
+            };
+
+            try {
+                const res = await fetch('/api/goods/sync', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(params)
+                });
+                const data = await res.json();
+
+                if (data.code === 0) {
+                    alert(`同步成功！\n总数：${data.data.total}\n成功：${data.data.success}\n失败：${data.data.fail}`);
+                    loadStats();
+                    loadGoods(1);
+                    loadSyncLogs();
+                } else {
+                    alert('同步失败：' + data.msg);
+                }
+            } catch (e) {
+                alert('同步失败：' + e.message);
+            }
+
+            btn.disabled = false;
+            btn.textContent = '开始同步';
+        }
+
+        async function loadSyncLogs() {
+            try {
+                const res = await fetch('/api/library/sync-logs?pageSize=10');
+                const data = await res.json();
+                if (data.code === 0) {
+                    renderSyncLogs(data.data.list);
+                }
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        function renderSyncLogs(logs) {
+            const container = document.getElementById('syncLogs');
+            if (!logs || logs.length === 0) {
+                container.innerHTML = '<div style="padding:20px;text-align:center;color:#999;">暂无同步记录</div>';
+                return;
+            }
+
+            container.innerHTML = logs.map(log => {
+                const statusClass = log.status === 'success' ? 'success' : 'failed';
+                const statusText = log.status === 'success' ? '成功' : '失败';
+                return `
+                    <div class="log-item">
+                        <div>
+                            <div class="log-info">
+                                <span class="source-tag ${log.source === 'jd' ? 'source-jd' : 'source-huajuanyun'}">${log.source === 'jd' ? '京东' : '花卷云'}</span>
+                                关键词：${log.keyword || '-'}
+                                <span style="margin-left:12px;color:#666;">总数 ${log.total_count} / 成功 ${log.success_count} / 失败 ${log.fail_count}</span>
+                            </div>
+                            <div class="log-time">${log.created_at}</div>
+                        </div>
+                        <span class="log-status ${statusClass}">${statusText}</span>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        let libCid1 = 0, libCid2 = 0, libCid3 = 0;
+        let libCid1List = [], libCid2List = [], libCid3List = [];
+        let libCid1DisplayAll = false, libCid2DisplayAll = false, libCid3DisplayAll = false;
+
+        loadStats();
+        loadGoods(1);
+        loadSyncLogs();
+
+        async function loadFilterCategories() {
+            try {
+                const res = await fetch('/api/category/all?grade=0');
+                const data = await res.json();
+                if (data.code === 0 && data.data) {
+                    libCid1List = data.data;
+                    renderLibTags('1');
+                }
+            } catch (e) { console.error(e); }
+        }
+
+        function renderLibTags(level) {
+            const containerId = `filterCid${level}Tags`;
+            const container = document.getElementById(containerId);
+            const list = level === '1' ? libCid1List : level === '2' ? libCid2List : libCid3List;
+            const selectedId = level === '1' ? libCid1 : level === '2' ? libCid2 : libCid3;
+            const displayAll = level === '1' ? libCid1DisplayAll : level === '2' ? libCid2DisplayAll : libCid3DisplayAll;
+
+            const limit = displayAll ? list.length : 15;
+            const items = list.slice(0, limit);
+
+            let html = `<span class="category-tag all ${selectedId === 0 ? 'active' : ''}" onclick="selectLibCategory(${level}, 0)">全部</span>`;
+            html += items.map(c => `
+                <span class="category-tag ${selectedId === c.cid ? 'active' : ''}" onclick="selectLibCategory(${level}, ${c.cid})">${c.name}</span>
+            `).join('');
+            container.innerHTML = html;
+
+            document.getElementById(`filterCid${level}More`).style.display = list.length > 15 ? 'block' : 'none';
+        }
+
+        function toggleLibMore(level) {
+            if (level === 'filterCid1') { libCid1DisplayAll = !libCid1DisplayAll; }
+            else if (level === 'filterCid2') { libCid2DisplayAll = !libCid2DisplayAll; }
+            else if (level === 'filterCid3') { libCid3DisplayAll = !libCid3DisplayAll; }
+            renderLibTags(level.replace('filterCid', ''));
+        }
+
+        async function selectLibCategory(level, cid) {
+            if (level === 1) {
+                libCid1 = cid;
+                libCid2 = 0;
+                libCid3 = 0;
+                document.getElementById('filterCid3Row').style.display = 'none';
+                libCid3List = [];
+                if (!cid) {
+                    document.getElementById('filterCid2Row').style.display = 'none';
+                    libCid2List = [];
+                } else {
+                    document.getElementById('filterCid2Row').style.display = '';
+                    try {
+                        const res = await fetch(`/api/category/all?grade=1&parentId=${cid}`);
+                        const data = await res.json();
+                        if (data.code === 0 && data.data) {
+                            libCid2List = data.data;
+                            libCid2DisplayAll = false;
+                            renderLibTags('2');
+                        }
+                    } catch (e) { console.error(e); }
+                }
+            } else if (level === 2) {
+                libCid2 = cid;
+                libCid3 = 0;
+                document.getElementById('filterCid3Row').style.display = 'none';
+                libCid3List = [];
+                if (cid) {
+                    document.getElementById('filterCid3Row').style.display = '';
+                    try {
+                        const res = await fetch(`/api/category/all?grade=2&parentId=${cid}`);
+                        const data = await res.json();
+                        if (data.code === 0 && data.data) {
+                            libCid3List = data.data;
+                            libCid3DisplayAll = false;
+                            renderLibTags('3');
+                        }
+                    } catch (e) { console.error(e); }
+                }
+            } else if (level === 3) {
+                libCid3 = cid;
+            }
+            renderLibTags(level.toString());
+            loadGoods(1);
+        }
+    </script>
+</body>
+</html>

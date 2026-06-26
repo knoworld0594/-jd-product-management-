@@ -1,0 +1,1138 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>线报商品管理 - 京东联盟商品管理系统</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: #f5f6fa;
+            color: #333;
+            min-height: 100vh;
+            display: flex;
+        }
+        .sidebar-nav {
+            width: 220px;
+            flex-shrink: 0;
+            background: linear-gradient(180deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            display: flex;
+            flex-direction: column;
+            position: fixed;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            z-index: 100;
+            box-shadow: 2px 0 10px rgba(0,0,0,0.08);
+        }
+        .sidebar-logo {
+            padding: 24px 20px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        .sidebar-logo h1 { font-size: 18px; font-weight: 600; margin-bottom: 4px; }
+        .sidebar-logo p { font-size: 12px; opacity: 0.7; }
+        .sidebar-menu {
+            flex: 1;
+            padding: 12px 10px;
+            overflow-y: auto;
+        }
+        .sidebar-menu a {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 11px 14px;
+            color: rgba(255,255,255,0.85);
+            text-decoration: none;
+            font-size: 14px;
+            border-radius: 8px;
+            margin-bottom: 4px;
+            transition: all 0.2s;
+        }
+        .sidebar-menu a:hover {
+            background: rgba(255,255,255,0.12);
+            color: white;
+        }
+        .sidebar-menu a.active {
+            background: rgba(255,255,255,0.2);
+            color: white;
+            font-weight: 500;
+        }
+        .sidebar-menu a .menu-icon { width: 18px; text-align: center; font-size: 16px; }
+        .sidebar-footer {
+            padding: 16px 14px;
+            border-top: 1px solid rgba(255,255,255,0.1);
+        }
+        .sidebar-user {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+        .sidebar-user .avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 15px;
+            font-weight: 600;
+        }
+        .sidebar-user .user-name { font-size: 13px; font-weight: 500; }
+        .sidebar-user .user-role { font-size: 11px; opacity: 0.7; margin-top: 2px; }
+        .sidebar-footer .logout-btn {
+            width: 100%;
+            background: rgba(255,255,255,0.15);
+            color: white;
+            border: 1px solid rgba(255,255,255,0.2);
+            padding: 8px 14px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: all 0.2s;
+        }
+        .sidebar-footer .logout-btn:hover { background: rgba(255,255,255,0.25); }
+        .main-wrapper {
+            flex: 1;
+            margin-left: 220px;
+            min-width: 0;
+            min-height: 100vh;
+        }
+        .container { max-width: 1400px; margin: 24px auto; padding: 0 24px; }
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+            margin-bottom: 24px;
+        }
+        .card-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .btn {
+            padding: 8px 18px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .btn-primary { background: linear-gradient(135deg, #667eea, #764ba2); color: white; }
+        .btn-primary:hover { opacity: 0.9; }
+        .btn-success { background: #52c41a; color: white; }
+        .btn-success:hover { background: #49ad17; }
+        .btn-warning { background: #faad14; color: white; }
+        .btn-warning:hover { background: #d49100; }
+        .btn-danger { background: #ff4d4f; color: white; }
+        .btn-danger:hover { background: #e63e40; }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        .url-input-row {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+        .url-input-row input {
+            flex: 1;
+            padding: 10px 14px;
+            border: 1px solid #e4e6eb;
+            border-radius: 8px;
+            font-size: 14px;
+            outline: none;
+        }
+        .url-input-row input:focus { border-color: #667eea; }
+
+        .goods-preview {
+            display: flex;
+            gap: 16px;
+            padding: 16px;
+            background: #fafbfc;
+            border-radius: 8px;
+            margin-bottom: 16px;
+        }
+        .goods-preview img {
+            width: 80px;
+            height: 80px;
+            object-fit: cover;
+            border-radius: 8px;
+        }
+        .goods-preview-info {
+            flex: 1;
+        }
+        .goods-preview-name {
+            font-weight: 500;
+            margin-bottom: 4px;
+        }
+        .goods-preview-meta {
+            font-size: 13px;
+            color: #666;
+            display: flex;
+            gap: 16px;
+        }
+        .goods-preview-meta span {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .goods-preview-price {
+            font-size: 18px;
+            font-weight: 600;
+            color: #ff4d4f;
+        }
+        .goods-preview-comm {
+            font-size: 14px;
+            color: #52c41a;
+        }
+
+        .toolbar {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 16px;
+            align-items: center;
+        }
+        .toolbar input, .toolbar select {
+            padding: 8px 12px;
+            border: 1px solid #e4e6eb;
+            border-radius: 8px;
+            font-size: 14px;
+            outline: none;
+        }
+        .toolbar input:focus, .toolbar select:focus { border-color: #667eea; }
+
+        .posts-list {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .post-card {
+            background: white;
+            border-radius: 12px;
+            border: 1px solid #f0f0f0;
+            overflow: hidden;
+            transition: all 0.2s;
+        }
+        .post-card:hover {
+            border-color: #667eea;
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.1);
+        }
+
+        .post-card-header {
+            padding: 12px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #f5f5f5;
+            font-size: 12px;
+            color: #999;
+        }
+        .post-card-meta {
+            display: flex;
+            gap: 16px;
+            align-items: center;
+        }
+        .post-card-status {
+            padding: 2px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+        .post-card-status.draft { background: #f5f5f5; color: #666; }
+        .post-card-status.published { background: #d4edda; color: #155724; }
+
+        .post-card-content {
+            padding: 16px;
+            background: white;
+        }
+        .post-card-text {
+            font-size: 14px;
+            line-height: 1.6;
+            color: #333;
+            white-space: pre-wrap;
+            word-break: break-word;
+            max-height: 180px;
+            overflow-y: auto;
+            min-height: 80px;
+        }
+
+        .post-card-goods {
+            padding: 12px 16px;
+            background: #f7f8fa;
+            display: flex;
+            gap: 12px;
+            overflow-x: auto;
+            flex-wrap: nowrap;
+        }
+
+        .goods-card {
+            flex-shrink: 0;
+            width: 240px;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+            display: flex;
+            gap: 10px;
+            padding: 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-decoration: none;
+            color: inherit;
+        }
+        .goods-card:hover {
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            transform: translateY(-1px);
+        }
+        .goods-card-img {
+            width: 60px;
+            height: 60px;
+            flex-shrink: 0;
+            border-radius: 6px;
+            object-fit: cover;
+            background: #f5f5f5;
+        }
+        .goods-card-info {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+        .goods-card-name {
+            font-size: 12px;
+            color: #333;
+            line-height: 1.4;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+        }
+        .goods-card-price {
+            font-size: 16px;
+            font-weight: 600;
+            color: #ff4d4f;
+        }
+        .goods-card-commission {
+            font-size: 12px;
+            color: #52c41a;
+            margin-top: 2px;
+        }
+
+        .goods-more {
+            flex-shrink: 0;
+            width: 80px;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            color: #667eea;
+            cursor: pointer;
+        }
+
+        .post-card-footer {
+            padding: 10px 16px;
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            border-top: 1px solid #f5f5f5;
+        }
+        .post-card-footer .btn {
+            padding: 5px 14px;
+            font-size: 13px;
+        }
+
+        .pagination {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            margin-top: 20px;
+        }
+        .pagination button {
+            padding: 6px 12px;
+            border: 1px solid #e4e6eb;
+            background: white;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+        }
+        .pagination button:hover { border-color: #667eea; }
+        .pagination button.active { background: #667eea; color: white; border-color: #667eea; }
+        .pagination button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            display: none;
+            justify-content: center;
+            align-items: flex-start;
+            padding-top: 50px;
+            z-index: 1000;
+            overflow-y: auto;
+        }
+        .modal-overlay.show { display: flex; }
+        .modal {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            width: 700px;
+            max-width: 95vw;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+        }
+        .modal h3 {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 20px;
+        }
+        .form-group {
+            margin-bottom: 16px;
+        }
+        .form-group label {
+            display: block;
+            font-size: 13px;
+            color: #666;
+            margin-bottom: 6px;
+            font-weight: 500;
+        }
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #e4e6eb;
+            border-radius: 8px;
+            font-size: 14px;
+            outline: none;
+        }
+        .form-group input:focus, .form-group select:focus { border-color: #667eea; }
+        .form-group textarea {
+            width: 100%;
+            min-height: 300px;
+            padding: 12px;
+            border: 1px solid #e4e6eb;
+            border-radius: 8px;
+            font-size: 14px;
+            font-family: inherit;
+            line-height: 1.6;
+            resize: vertical;
+            outline: none;
+        }
+        .form-group textarea:focus { border-color: #667eea; }
+        .modal-footer {
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+            margin-top: 20px;
+            padding-top: 16px;
+            border-top: 1px solid #f0f0f0;
+        }
+        .btn-cancel {
+            background: #f5f5f5;
+            color: #666;
+        }
+        .btn-cancel:hover { background: #e8e8e8; }
+
+        .empty {
+            text-align: center;
+            padding: 60px 20px;
+            color: #999;
+        }
+        .empty-icon { font-size: 48px; margin-bottom: 16px; }
+        .empty p { font-size: 14px; }
+
+        .view-content {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            border: 1px solid #f0f0f0;
+            font-size: 15px;
+            line-height: 1.8;
+            white-space: pre-wrap;
+            word-break: break-word;
+            margin-bottom: 16px;
+            max-height: 400px;
+            overflow-y: auto;
+            color: #333;
+        }
+
+        .view-goods-section {
+            background: #f7f8fa;
+            padding: 16px;
+            border-radius: 8px;
+            margin-bottom: 16px;
+        }
+        .view-goods-title {
+            font-size: 14px;
+            font-weight: 500;
+            margin-bottom: 12px;
+            color: #666;
+        }
+        .view-goods-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .view-goods-item {
+            display: flex;
+            gap: 12px;
+            padding: 12px;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+            text-decoration: none;
+            color: inherit;
+            transition: all 0.2s;
+        }
+        .view-goods-item:hover {
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        .view-goods-item img {
+            width: 80px;
+            height: 80px;
+            object-fit: cover;
+            border-radius: 8px;
+            flex-shrink: 0;
+            background: #f5f5f5;
+        }
+        .view-goods-info {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+        .view-goods-name {
+            font-size: 14px;
+            font-weight: 500;
+            line-height: 1.4;
+            color: #333;
+        }
+        .view-goods-shop {
+            font-size: 12px;
+            color: #999;
+            margin-top: 4px;
+        }
+        .view-goods-price-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-top: 8px;
+        }
+        .view-goods-price {
+            font-size: 18px;
+            font-weight: 600;
+            color: #ff4d4f;
+        }
+        .view-goods-comm {
+            font-size: 12px;
+            color: #52c41a;
+        }
+
+        .history-list {
+            margin-top: 16px;
+            padding-top: 16px;
+            border-top: 1px solid #f0f0f0;
+        }
+        .history-title {
+            font-size: 14px;
+            font-weight: 500;
+            margin-bottom: 12px;
+            color: #666;
+        }
+        .history-item {
+            padding: 12px;
+            background: #fafbfc;
+            border-radius: 6px;
+            margin-bottom: 8px;
+            font-size: 13px;
+        }
+        .history-item-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 6px;
+        }
+        .history-item-time {
+            color: #999;
+            font-size: 12px;
+        }
+        .history-item-preview {
+            color: #666;
+            white-space: pre-wrap;
+            max-height: 50px;
+            overflow: hidden;
+        }
+    </style>
+</head>
+<body>
+    <div class="sidebar-nav">
+        <div class="sidebar-logo">
+            <h1>京东联盟</h1>
+            <p>商品管理系统</p>
+        </div>
+        <div class="sidebar-menu">
+            <a href="/">
+                <span class="menu-icon">🔍</span>
+                <span>商品搜索</span>
+            </a>
+            <a href="/library">
+                <span class="menu-icon">📦</span>
+                <span>商品库</span>
+            </a>
+            <a href="/pids">
+                <span class="menu-icon">💰</span>
+                <span>PID管理</span>
+            </a>
+            <a href="/promotion" class="active">
+                <span class="menu-icon">📝</span>
+                <span>线报商品</span>
+            </a>
+            <a href="/users" id="navUsers" style="display:none;">
+                <span class="menu-icon">👥</span>
+                <span>账号管理</span>
+            </a>
+        </div>
+        <div class="sidebar-footer" id="userInfo" style="display:none;">
+            <div class="sidebar-user">
+                <div class="avatar" id="userAvatar">A</div>
+                <div>
+                    <div class="user-name" id="userName"></div>
+                    <div class="user-role" id="userRole"></div>
+                </div>
+            </div>
+            <button class="logout-btn" onclick="logout()">退出登录</button>
+        </div>
+    </div>
+
+    <div class="main-wrapper">
+    <div class="container">
+        <div class="card">
+            <div class="card-title">
+                <span>解析京东链接</span>
+            </div>
+            <div class="url-input-row">
+                <input type="text" id="urlInput" placeholder="粘贴京东短链或商品链接，如：https://u.jd.com/xxx">
+                <button class="btn btn-primary" onclick="parseUrl()" id="parseBtn">解析</button>
+                <button class="btn btn-default" onclick="clearUrl()" style="background:#f5f5f5;color:#666;">清空</button>
+            </div>
+            <div id="goodsPreview" style="display:none;"></div>
+            <div id="postHistory" class="history-list" style="display:none;"></div>
+        </div>
+
+        <div class="card">
+            <div class="card-title">
+                <span>线报文列表</span>
+                <button class="btn btn-primary" onclick="showCreateModal()">+ 新建文案</button>
+            </div>
+            <div class="toolbar">
+                <input type="text" id="searchKeyword" placeholder="搜索文案内容..." onkeypress="if(event.key==='Enter')loadPosts(1)">
+                <select id="filterStatus">
+                    <option value="">全部状态</option>
+                    <option value="draft">草稿</option>
+                    <option value="published">已发布</option>
+                </select>
+                <button class="btn btn-primary" onclick="loadPosts(1)">搜索</button>
+            </div>
+            <div id="postsList"></div>
+            <div class="pagination" id="pagination"></div>
+        </div>
+    </div>
+    </div>
+
+    <div class="modal-overlay" id="postModal">
+        <div class="modal">
+            <h3 id="modalTitle">新建文案</h3>
+            <input type="hidden" id="editPostId">
+            <div class="form-group">
+                <label>线报文案</label>
+                <textarea id="modalContent" placeholder="输入线报文案内容，文案中可包含多个京东短链接，保存后系统将自动解析并关联商品..."></textarea>
+            </div>
+            <div class="form-group">
+                <label>状态</label>
+                <select id="modalStatus">
+                    <option value="draft">草稿</option>
+                    <option value="published">已发布</option>
+                </select>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-cancel" onclick="hideModal()">取消</button>
+                <button class="btn btn-primary" onclick="savePost()" id="saveBtn">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="viewModal">
+        <div class="modal" style="width: 750px;">
+            <h3>文案详情</h3>
+            <div id="viewContent" class="view-content"></div>
+            <div class="view-goods-section">
+                <div class="view-goods-title">关联商品</div>
+                <div id="viewGoodsList" class="view-goods-list"></div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-cancel" onclick="hideViewModal()">关闭</button>
+                <button class="btn btn-primary" onclick="copyContent()">复制文案</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentPage = 1;
+        let currentGoods = null;
+        let currentGoodsList = [];
+        let currentViewContent = '';
+
+        async function checkLogin() {
+            try {
+                const resp = await fetch('/api/auth/me');
+                const data = await resp.json();
+                if (data.code === 0 && data.data) {
+                    document.getElementById('userInfo').style.display = 'block';
+                    document.getElementById('userName').textContent = data.data.username;
+                    document.getElementById('userAvatar').textContent = data.data.username.charAt(0).toUpperCase();
+                    document.getElementById('userRole').textContent = data.data.role === 'admin' ? '管理员' : '普通用户';
+                    if (data.data.role === 'admin') {
+                        const navUsers = document.getElementById('navUsers');
+                        if (navUsers) navUsers.style.display = '';
+                    }
+                    return true;
+                }
+            } catch (e) {}
+            window.location.href = '/login';
+            return false;
+        }
+
+        async function logout() {
+            await fetch('/api/auth/logout', { method: 'POST' });
+            window.location.href = '/login';
+        }
+
+        checkLogin().then(() => {
+            loadPosts(1);
+        });
+
+        async function parseUrl() {
+            const url = document.getElementById('urlInput').value.trim();
+            if (!url) {
+                alert('请输入链接');
+                return;
+            }
+
+            const btn = document.getElementById('parseBtn');
+            btn.disabled = true;
+            btn.textContent = '解析中...';
+
+            try {
+                const resp = await fetch('/api/promotion/parse-url', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ url })
+                });
+                const data = await resp.json();
+
+                if (data.code === 0 && data.data && data.data.goods && data.data.goods.length > 0) {
+                    const goodsList = data.data.goods;
+                    currentGoodsList = goodsList;
+                    renderGoodsPreview(data.data);
+                } else {
+                    alert(data.msg || '解析失败');
+                    currentGoods = null;
+                    currentGoodsList = [];
+                    document.getElementById('goodsPreview').style.display = 'none';
+                    document.getElementById('postHistory').style.display = 'none';
+                }
+            } catch (e) {
+                alert('解析失败：' + e.message);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '解析';
+            }
+        }
+
+        function getFirstImage(imageList) {
+            if (!imageList) return '';
+            try {
+                const imgs = JSON.parse(imageList);
+                if (imgs && imgs.length > 0) {
+                    return imgs[0].url || imgs[0];
+                }
+            } catch (e) {}
+            return '';
+        }
+
+        function getGoodsImg(goods) {
+            return getFirstImage(goods.image_list) || goods.white_image || '';
+        }
+
+        function getGoodsPrice(goods) {
+            return goods.lowest_coupon_price || goods.price || '-';
+        }
+
+        function getGoodsUrl(goods) {
+            // material_url 可能是 jingfen.jd.com 格式，需要转换为正确的商品链接
+            if (goods.material_url && goods.material_url.includes('jingfen.jd.com')) {
+                // 使用 item_id 构建标准商品链接
+                return `https://item.jd.com/${goods.item_id || goods.sku_id}.html`;
+            }
+            return goods.material_url || `https://item.jd.com/${goods.item_id || goods.sku_id}.html`;
+        }
+
+        function getGoodsCommission(goods) {
+            return goods.commission_share ? `${goods.commission_share}%` : '-';
+        }
+
+        function renderGoodsPreview(data) {
+            const goodsList = data.goods || [];
+            const container = document.getElementById('goodsPreview');
+
+            if (goodsList.length === 0) {
+                container.style.display = 'none';
+                return;
+            }
+
+            if (goodsList.length === 1) {
+                const goods = goodsList[0];
+                const imgUrl = getGoodsImg(goods);
+
+                container.innerHTML = `
+                    <div class="goods-preview" style="cursor:pointer;" onclick="showCreateModal()">
+                        ${imgUrl ? `<img src="${imgUrl}" alt="">` : '<div style="width:80px;height:80px;background:#f0f0f0;border-radius:8px;"></div>'}
+                        <div class="goods-preview-info">
+                            <div class="goods-preview-name">${goods.sku_name || '-'}</div>
+                            <div class="goods-preview-meta">
+                                <span>SKU: ${goods.sku_id || '-'}</span>
+                                <span>店铺: ${goods.shop_name || '-'}</span>
+                            </div>
+                            <div class="goods-preview-meta">
+                                <span class="goods-preview-price">¥${getGoodsPrice(goods)}</span>
+                                <span class="goods-preview-comm">佣金: ${goods.commission_share || '-'}%</span>
+                            </div>
+                        </div>
+                        <div style="align-self:center;">
+                            <button class="btn btn-primary">+ 新建文案</button>
+                        </div>
+                    </div>
+                `;
+                container.style.display = 'block';
+                return;
+            }
+
+            let goodsHtml = `<div class="history-title">搜索到 ${goodsList.length} 个商品：</div>`;
+            goodsList.forEach((goods, index) => {
+                const imgUrl = getGoodsImg(goods);
+                goodsHtml += `
+                    <div class="history-item" style="cursor:pointer;display:flex;gap:12px;" onclick="showCreateModal()">
+                        ${imgUrl ? `<img src="${imgUrl}" alt="" style="width:60px;height:60px;object-fit:cover;border-radius:4px;">` : '<div style="width:60px;height:60px;background:#f0f0f0;border-radius:4px;"></div>'}
+                        <div class="goods-preview-info" style="flex:1;">
+                            <div class="goods-preview-name">${goods.sku_name || '-'}</div>
+                            <div class="goods-preview-meta">
+                                <span>SKU: ${goods.sku_id || '-'}</span>
+                                <span>店铺: ${goods.shop_name || '-'}</span>
+                            </div>
+                            <div class="goods-preview-meta">
+                                <span class="goods-preview-price">¥${getGoodsPrice(goods)}</span>
+                                <span class="goods-preview-comm">佣金: ${goods.commission_share || '-'}%</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+
+            container.innerHTML = goodsHtml;
+            container.style.display = 'block';
+        }
+
+        function clearUrl() {
+            document.getElementById('urlInput').value = '';
+            document.getElementById('goodsPreview').style.display = 'none';
+            document.getElementById('postHistory').style.display = 'none';
+            currentGoods = null;
+            currentGoodsList = [];
+        }
+
+        async function loadPosts(page) {
+            currentPage = page;
+            const keyword = document.getElementById('searchKeyword').value.trim();
+            const status = document.getElementById('filterStatus').value;
+
+            try {
+                const params = new URLSearchParams({
+                    page: page,
+                    pageSize: 20,
+                    keyword: keyword,
+                    status: status
+                });
+                const resp = await fetch(`/api/promotion/posts?${params}`);
+                const data = await resp.json();
+
+                if (data.code === 0) {
+                    renderPosts(data.data.list);
+                    renderPagination(data.data.total, data.data.page, data.data.pageSize);
+                }
+            } catch (e) {
+                document.getElementById('postsList').innerHTML = '<div class="empty"><div class="empty-icon">❌</div><p>加载失败</p></div>';
+            }
+        }
+
+        function renderGoodsCard(goods) {
+            const imgUrl = getGoodsImg(goods);
+            const goodsUrl = getGoodsUrl(goods);
+            const price = getGoodsPrice(goods);
+            const commission = getGoodsCommission(goods);
+            const name = goods.sku_name || '-';
+
+            return `
+                <a class="goods-card" href="${goodsUrl}" target="_blank" onclick="event.stopPropagation();">
+                    ${imgUrl ? `<img class="goods-card-img" src="${imgUrl}" alt="">` : '<div class="goods-card-img"></div>'}
+                    <div class="goods-card-info">
+                        <div class="goods-card-name">${name}</div>
+                        <div class="goods-card-price">¥${price}</div>
+                        <div class="goods-card-commission">佣金 ${commission}</div>
+                    </div>
+                </a>
+            `;
+        }
+
+        function renderPosts(posts) {
+            const container = document.getElementById('postsList');
+
+            if (!posts || posts.length === 0) {
+                container.innerHTML = '<div class="empty"><div class="empty-icon">📝</div><p>暂无线报文，点击「新建文案」开始</p></div>';
+                return;
+            }
+
+            container.innerHTML = `
+                <div class="posts-list">
+                    ${posts.map(p => {
+                        const goodsList = p.goods_list || [];
+                        const showGoods = goodsList.slice(0, 3);
+                        const hasMore = goodsList.length > 3;
+
+                        return `
+                        <div class="post-card">
+                            <div class="post-card-header">
+                                <div class="post-card-meta">
+                                    <span>${p.created_at ? p.created_at.substring(0, 16) : ''}</span>
+                                    <span>${p.creator_name || '-'}</span>
+                                </div>
+                                <span class="post-card-status ${p.status}">${p.status === 'published' ? '已发布' : '草稿'}</span>
+                            </div>
+                            <div class="post-card-content">
+                                <div class="post-card-text">${p.content || '-'}</div>
+                            </div>
+                            <div class="post-card-goods">
+                                ${goodsList.length > 0 ? showGoods.map(g => renderGoodsCard(g)).join('') : '<div style="font-size:13px;color:#999;padding:10px;">暂无关联商品</div>'}
+                                ${hasMore ? `<div class="goods-more">+${goodsList.length - 3}个</div>` : ''}
+                            </div>
+                            <div class="post-card-footer">
+                                <button class="btn btn-primary" onclick="viewPost(${p.id})">查看</button>
+                                <button class="btn btn-warning" onclick="editPost(${p.id})">编辑</button>
+                                <button class="btn btn-danger" onclick="deletePost(${p.id})">删除</button>
+                            </div>
+                        </div>
+                    `;
+                    }).join('')}
+                </div>
+            `;
+        }
+
+        function renderPagination(total, page, pageSize) {
+            const totalPages = Math.ceil(total / pageSize);
+            const container = document.getElementById('pagination');
+
+            if (totalPages <= 1) {
+                container.innerHTML = '';
+                return;
+            }
+
+            let html = '';
+            html += `<button ${page <= 1 ? 'disabled' : ''} onclick="loadPosts(${page - 1})">上一页</button>`;
+
+            for (let i = 1; i <= totalPages; i++) {
+                if (i === 1 || i === totalPages || (i >= page - 2 && i <= page + 2)) {
+                    html += `<button class="${i === page ? 'active' : ''}" onclick="loadPosts(${i})">${i}</button>`;
+                } else if (i === page - 3 || i === page + 3) {
+                    html += `<button disabled>...</button>`;
+                }
+            }
+
+            html += `<button ${page >= totalPages ? 'disabled' : ''} onclick="loadPosts(${page + 1})">下一页</button>`;
+            container.innerHTML = html;
+        }
+
+        function showCreateModal() {
+            document.getElementById('modalTitle').textContent = '新建文案';
+            document.getElementById('editPostId').value = '';
+            document.getElementById('modalContent').value = '';
+            document.getElementById('modalStatus').value = 'draft';
+            document.getElementById('postModal').classList.add('show');
+            document.getElementById('modalContent').focus();
+        }
+
+        async function editPost(postId) {
+            try {
+                const resp = await fetch(`/api/promotion/post/${postId}`);
+                const data = await resp.json();
+
+                if (data.code === 0 && data.data) {
+                    const p = data.data;
+                    document.getElementById('modalTitle').textContent = '编辑文案';
+                    document.getElementById('editPostId').value = p.id;
+                    document.getElementById('modalContent').value = p.content || '';
+                    document.getElementById('modalStatus').value = p.status || 'draft';
+                    document.getElementById('postModal').classList.add('show');
+                }
+            } catch (e) {
+                alert('加载失败');
+            }
+        }
+
+        async function savePost() {
+            const postId = document.getElementById('editPostId').value;
+            const content = document.getElementById('modalContent').value;
+            const status = document.getElementById('modalStatus').value;
+
+            if (!content || !content.trim()) {
+                alert('请输入线报文案');
+                return;
+            }
+
+            const postData = {
+                content: content,
+                status: status
+            };
+
+            const btn = document.getElementById('saveBtn');
+            btn.disabled = true;
+            btn.textContent = '保存中...';
+
+            try {
+                const url = postId ? `/api/promotion/post/${postId}` : '/api/promotion/post/create';
+                const method = postId ? 'PUT' : 'POST';
+
+                const resp = await fetch(url, {
+                    method: method,
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(postData)
+                });
+                const data = await resp.json();
+
+                if (data.code === 0) {
+                    hideModal();
+                    loadPosts(currentPage);
+                    alert('保存成功');
+                } else {
+                    alert(data.msg || '保存失败');
+                }
+            } catch (e) {
+                alert('保存失败');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '保存';
+            }
+        }
+
+        async function deletePost(postId) {
+            if (!confirm('确定要删除这条文案吗？')) return;
+
+            try {
+                const resp = await fetch(`/api/promotion/post/${postId}`, { method: 'DELETE' });
+                const data = await resp.json();
+
+                if (data.code === 0) {
+                    loadPosts(currentPage);
+                    alert('删除成功');
+                } else {
+                    alert(data.msg || '删除失败');
+                }
+            } catch (e) {
+                alert('删除失败');
+            }
+        }
+
+        async function viewPost(postId) {
+            try {
+                const resp = await fetch(`/api/promotion/post/${postId}`);
+                const data = await resp.json();
+
+                if (data.code === 0 && data.data) {
+                    const p = data.data;
+                    currentViewContent = p.content || '';
+                    document.getElementById('viewContent').textContent = currentViewContent;
+
+                    const goodsList = p.goods_list || [];
+                    const goodsContainer = document.getElementById('viewGoodsList');
+
+                    if (goodsList.length === 0) {
+                        goodsContainer.innerHTML = '<div style="font-size:13px;color:#999;padding:20px;text-align:center;">暂无关联商品</div>';
+                    } else {
+                        goodsContainer.innerHTML = goodsList.map(g => {
+                            const imgUrl = getGoodsImg(g);
+                            const goodsUrl = getGoodsUrl(g);
+                            const price = getGoodsPrice(g);
+                            return `
+                                <a class="view-goods-item" href="${goodsUrl}" target="_blank">
+                                    ${imgUrl ? `<img src="${imgUrl}" alt="">` : '<img src="" alt="">'}
+                                    <div class="view-goods-info">
+                                        <div>
+                                            <div class="view-goods-name">${g.sku_name || '-'}</div>
+                                            <div class="view-goods-shop">${g.shop_name || ''}</div>
+                                        </div>
+                                        <div class="view-goods-price-row">
+                                            <span class="view-goods-price">¥${price}</span>
+                                            ${g.commission_share ? `<span class="view-goods-comm">佣金: ${g.commission_share}%</span>` : ''}
+                                        </div>
+                                    </div>
+                                </a>
+                            `;
+                        }).join('');
+                    }
+
+                    document.getElementById('viewModal').classList.add('show');
+                }
+            } catch (e) {
+                alert('加载失败');
+            }
+        }
+
+        function copyContent() {
+            navigator.clipboard.writeText(currentViewContent).then(() => {
+                alert('文案已复制到剪贴板');
+            }).catch(() => {
+                alert('复制失败，请手动复制');
+            });
+        }
+
+        function hideModal() {
+            document.getElementById('postModal').classList.remove('show');
+        }
+
+        function hideViewModal() {
+            document.getElementById('viewModal').classList.remove('show');
+        }
+
+        document.getElementById('postModal').addEventListener('click', function(e) {
+            if (e.target === this) hideModal();
+        });
+        document.getElementById('viewModal').addEventListener('click', function(e) {
+            if (e.target === this) hideViewModal();
+        });
+    </script>
+</body>
+</html>

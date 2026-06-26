@@ -1,0 +1,74 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# 虚拟环境
+venv/
+env/
+ENV/
+.venv/
+.env
+
+# 数据库与本地数据
+*.db
+*.sqlite
+*.sqlite3
+goods.db
+
+# 敏感配置(包含真实 app_key/app_secret)
+config.py
+
+# IDE / 编辑器
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# 日志
+*.log
+logs/
+
+# 临时测试 / 调试脚本(历史遗留,不纳入版本库)
+test_*.py
+debug_*.py
+analyze_*.py
+deep_analyze_js.py
+bt_login*.py
+bt_rsa.py
+probe_bt.py
+explore_*.py
+fix_bind.py
+ssh_*.py
+check_*.py
+
+# 部署临时脚本(按需保留 deploy.py / deploy_centos.sh,其余忽略)
+deploy_fix.py
+deploy_nginx.py
+deploy_pid_jd.py
+deploy_pids.py
+deploy_update.py
+
+# 临时输出
+*.tmp
+*.bak

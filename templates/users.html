@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>账号管理 - 京东联盟商品管理系统</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: #f5f6fa;
+            color: #333;
+            min-height: 100vh;
+            display: flex;
+        }
+        .sidebar-nav {
+            width: 220px;
+            flex-shrink: 0;
+            background: linear-gradient(180deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            display: flex;
+            flex-direction: column;
+            position: fixed;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            z-index: 100;
+            box-shadow: 2px 0 10px rgba(0,0,0,0.08);
+        }
+        .sidebar-logo {
+            padding: 24px 20px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        .sidebar-logo h1 {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+        .sidebar-logo p {
+            font-size: 12px;
+            opacity: 0.7;
+        }
+        .sidebar-menu {
+            flex: 1;
+            padding: 12px 10px;
+            overflow-y: auto;
+        }
+        .sidebar-menu a {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 11px 14px;
+            color: rgba(255,255,255,0.85);
+            text-decoration: none;
+            font-size: 14px;
+            border-radius: 8px;
+            margin-bottom: 4px;
+            transition: all 0.2s;
+        }
+        .sidebar-menu a:hover {
+            background: rgba(255,255,255,0.12);
+            color: white;
+        }
+        .sidebar-menu a.active {
+            background: rgba(255,255,255,0.2);
+            color: white;
+            font-weight: 500;
+        }
+        .sidebar-menu a .menu-icon {
+            width: 18px;
+            text-align: center;
+            font-size: 16px;
+        }
+        .sidebar-footer {
+            padding: 16px 14px;
+            border-top: 1px solid rgba(255,255,255,0.1);
+        }
+        .sidebar-user {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+        .sidebar-user .avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 15px;
+            font-weight: 600;
+        }
+        .sidebar-user .user-name {
+            font-size: 13px;
+            font-weight: 500;
+        }
+        .sidebar-user .user-role {
+            font-size: 11px;
+            opacity: 0.7;
+            margin-top: 2px;
+        }
+        .sidebar-footer .logout-btn {
+            width: 100%;
+            background: rgba(255,255,255,0.15);
+            color: white;
+            border: 1px solid rgba(255,255,255,0.2);
+            padding: 8px 14px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: all 0.2s;
+        }
+        .sidebar-footer .logout-btn:hover {
+            background: rgba(255,255,255,0.25);
+        }
+        .main-wrapper {
+            flex: 1;
+            margin-left: 220px;
+            min-width: 0;
+            min-height: 100vh;
+        }
+
+        .container { max-width: 1200px; margin: 24px auto; padding: 0 24px; }
+        .card {
+            background: white; border-radius: 12px; padding: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.04); margin-bottom: 24px;
+        }
+        .card-title {
+            font-size: 16px; font-weight: 600; margin-bottom: 16px;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .btn {
+            padding: 8px 18px; border: none; border-radius: 8px;
+            font-size: 14px; cursor: pointer; transition: all 0.2s;
+            display: inline-flex; align-items: center; gap: 6px;
+        }
+        .btn-primary { background: linear-gradient(135deg, #667eea, #764ba2); color: white; }
+        .btn-primary:hover { opacity: 0.9; }
+        .btn-danger { background: #ff4d4f; color: white; }
+        .btn-danger:hover { background: #e63e40; }
+        .btn-warning { background: #faad14; color: white; }
+        .btn-warning:hover { background: #d49100; }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        .toolbar { display: flex; gap: 12px; margin-bottom: 16px; align-items: center; }
+        .toolbar input {
+            padding: 8px 12px; border: 1px solid #e4e6eb;
+            border-radius: 8px; font-size: 14px; outline: none;
+            transition: border-color 0.2s;
+        }
+        .toolbar input:focus { border-color: #667eea; }
+
+        table { width: 100%; border-collapse: collapse; }
+        th, td {
+            padding: 12px; text-align: left; border-bottom: 1px solid #f0f0f0;
+            font-size: 14px;
+        }
+        th { background: #fafbfc; font-weight: 600; color: #606770; font-size: 13px; }
+        tr:hover { background: #fafbfc; }
+
+        .role-badge {
+            display: inline-block; padding: 2px 10px; border-radius: 4px;
+            font-size: 12px; font-weight: 500;
+        }
+        .role-admin { background: #fff1f0; color: #ff4d4f; }
+        .role-user { background: #e6f4ff; color: #1890ff; }
+
+        .action-btns { display: flex; gap: 8px; }
+        .action-btn {
+            padding: 4px 10px; font-size: 12px; border: none;
+            border-radius: 4px; cursor: pointer; transition: all 0.2s;
+        }
+        .action-reset { background: #fff7e6; color: #faad14; }
+        .action-reset:hover { background: #ffe58f; }
+        .action-offline { background: #f0f0f0; color: #666; }
+        .action-offline:hover { background: #e8e8e8; }
+        .action-delete { background: #fff2f0; color: #ff4d4f; }
+        .action-delete:hover { background: #ffccc7; }
+        .action-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.5); display: none;
+            align-items: center; justify-content: center; z-index: 1000;
+        }
+        .modal-overlay.show { display: flex; }
+        .modal {
+            background: white; border-radius: 12px; padding: 28px;
+            width: 460px; max-width: 90%;
+        }
+        .modal h3 { margin-bottom: 20px; font-size: 18px; }
+        .form-group { margin-bottom: 16px; }
+        .form-group label {
+            display: block; font-size: 14px; color: #606770;
+            margin-bottom: 6px; font-weight: 500;
+        }
+        .form-group input, .form-group select {
+            width: 100%; padding: 10px 12px; border: 1px solid #e4e6eb;
+            border-radius: 8px; font-size: 14px; outline: none;
+            transition: border-color 0.2s;
+        }
+        .form-group input:focus, .form-group select:focus { border-color: #667eea; }
+        .modal-footer {
+            display: flex; justify-content: flex-end; gap: 12px; margin-top: 24px;
+        }
+        .btn-cancel {
+            background: #f5f5f5; color: #666; border: 1px solid #e4e6eb;
+        }
+        .btn-cancel:hover { background: #e8e8e8; }
+
+        .pagination {
+            display: flex; justify-content: center; align-items: center;
+            gap: 8px; margin-top: 20px;
+        }
+        .page-btn {
+            padding: 6px 14px; border: 1px solid #e4e6eb;
+            background: white; border-radius: 6px; cursor: pointer; font-size: 14px;
+        }
+        .page-btn.active { background: #667eea; color: white; border-color: #667eea; }
+        .page-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        .empty { text-align: center; padding: 60px 20px; color: #999; }
+        .empty-icon { font-size: 48px; margin-bottom: 12px; }
+        .tip-box {
+            background: #fffbe6; border: 1px solid #ffe58f; border-radius: 8px;
+            padding: 12px 16px; margin-bottom: 16px; font-size: 13px; color: #8c6e2a;
+            line-height: 1.6;
+        }
+    </style>
+</head>
+<body>
+    <div class="sidebar-nav">
+        <div class="sidebar-logo">
+            <h1>京东联盟</h1>
+            <p>商品管理系统</p>
+        </div>
+        <div class="sidebar-menu">
+            <a href="/">
+                <span class="menu-icon">🔍</span>
+                <span>商品搜索</span>
+            </a>
+            <a href="/library">
+                <span class="menu-icon">📦</span>
+                <span>商品库</span>
+            </a>
+            <a href="/pids">
+                <span class="menu-icon">💰</span>
+                <span>PID管理</span>
+            </a>
+            <a href="/promotion">
+                <span class="menu-icon">📝</span>
+                <span>线报商品</span>
+            </a>
+            <a href="/users" class="active" id="navUsers">
+                <span class="menu-icon">👥</span>
+                <span>账号管理</span>
+            </a>
+        </div>
+        <div class="sidebar-footer" id="userInfo" style="display:none;">
+            <div class="sidebar-user">
+                <div class="avatar" id="userAvatar">A</div>
+                <div>
+                    <div class="user-name" id="userName"></div>
+                    <div class="user-role" id="userRole"></div>
+                </div>
+            </div>
+            <button class="logout-btn" onclick="logout()">退出登录</button>
+        </div>
+    </div>
+
+    <div class="main-wrapper">
+    <div class="container">
+        <div class="card">
+            <div class="card-title">
+                <span>账号列表</span>
+                <button class="btn btn-primary" onclick="showAddModal()">+ 创建子账号</button>
+            </div>
+            <div class="tip-box">
+                管理员可创建子账号并分配登录密码，子账号通过账号密码登录后可使用商品搜索、商品库、PID管理功能。重置密码或强制下线后，该账号会立即失效，需重新登录。
+            </div>
+            <div class="toolbar">
+                <input type="text" id="searchKeyword" placeholder="搜索用户名..." onkeypress="if(event.key==='Enter')loadUsers(1)">
+                <button class="btn btn-primary" onclick="loadUsers(1)">搜索</button>
+            </div>
+            <div id="userTable">加载中...</div>
+            <div class="pagination" id="pagination"></div>
+        </div>
+    </div>
+    </div>
+
+    <div class="modal-overlay" id="addModal">
+        <div class="modal">
+            <h3 id="modalTitle">创建子账号</h3>
+            <div class="form-group">
+                <label>用户名 *</label>
+                <input type="text" id="addUsername" placeholder="请输入用户名（登录用）">
+            </div>
+            <div class="form-group">
+                <label>密码 *</label>
+                <input type="text" id="addPassword" placeholder="至少6位">
+            </div>
+            <div class="form-group">
+                <label>角色</label>
+                <select id="addRole">
+                    <option value="user">子账号（普通用户）</option>
+                    <option value="admin">管理员</option>
+                </select>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-cancel" onclick="hideModal()">取消</button>
+                <button class="btn btn-primary" onclick="saveUser()" id="saveBtn">创建</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="resetModal">
+        <div class="modal">
+            <h3>重置密码</h3>
+            <div class="form-group">
+                <label>用户名</label>
+                <input type="text" id="resetUsername" disabled>
+            </div>
+            <div class="form-group">
+                <label>新密码 *</label>
+                <input type="text" id="resetPassword" placeholder="至少6位">
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-cancel" onclick="hideResetModal()">取消</button>
+                <button class="btn btn-warning" onclick="saveResetPassword()" id="resetBtn">重置</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentPage = 1;
+        let pageSize = 20;
+        let resetUserId = null;
+
+        async function checkLogin() {
+            try {
+                const resp = await fetch('/api/auth/me');
+                const data = await resp.json();
+                if (data.code === 0 && data.data) {
+                    document.getElementById('userInfo').style.display = 'block';
+                    document.getElementById('userName').textContent = data.data.username;
+                    document.getElementById('userAvatar').textContent = data.data.username.charAt(0).toUpperCase();
+                    document.getElementById('userRole').textContent = data.data.role === 'admin' ? '管理员' : '普通用户';
+                    if (data.data.role !== 'admin') {
+                        alert('仅管理员可访问此页面');
+                        window.location.href = '/';
+                        return false;
+                    }
+                    return true;
+                }
+            } catch (e) {}
+            window.location.href = '/login';
+            return false;
+        }
+
+        async function logout() {
+            await fetch('/api/auth/logout', { method: 'POST' });
+            window.location.href = '/login';
+        }
+
+        function showAddModal() {
+            document.getElementById('addUsername').value = '';
+            document.getElementById('addPassword').value = '';
+            document.getElementById('addRole').value = 'user';
+            document.getElementById('addModal').classList.add('show');
+        }
+
+        function hideModal() {
+            document.getElementById('addModal').classList.remove('show');
+        }
+
+        function showResetModal(id, username) {
+            resetUserId = id;
+            document.getElementById('resetUsername').value = username;
+            document.getElementById('resetPassword').value = '';
+            document.getElementById('resetModal').classList.add('show');
+        }
+
+        function hideResetModal() {
+            document.getElementById('resetModal').classList.remove('show');
+            resetUserId = null;
+        }
+
+        async function saveUser() {
+            const username = document.getElementById('addUsername').value.trim();
+            const password = document.getElementById('addPassword').value;
+            const role = document.getElementById('addRole').value;
+            if (!username || !password) {
+                alert('请填写用户名和密码');
+                return;
+            }
+            if (password.length < 6) {
+                alert('密码长度不能少于6位');
+                return;
+            }
+
+            const btn = document.getElementById('saveBtn');
+            btn.disabled = true;
+            btn.textContent = '创建中...';
+            try {
+                const resp = await fetch('/api/users/add', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password, role })
+                });
+                const data = await resp.json();
+                if (data.code === 0) {
+                    alert(data.msg);
+                    hideModal();
+                    loadUsers(currentPage);
+                } else {
+                    alert('创建失败：' + data.msg);
+                }
+            } catch (e) {
+                alert('创建失败：' + e.message);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '创建';
+            }
+        }
+
+        async function saveResetPassword() {
+            const newPwd = document.getElementById('resetPassword').value;
+            if (!newPwd) {
+                alert('请输入新密码');
+                return;
+            }
+            if (newPwd.length < 6) {
+                alert('密码长度不能少于6位');
+                return;
+            }
+
+            const btn = document.getElementById('resetBtn');
+            btn.disabled = true;
+            btn.textContent = '重置中...';
+            try {
+                const resp = await fetch('/api/users/reset-password', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ id: resetUserId, password: newPwd })
+                });
+                const data = await resp.json();
+                if (data.code === 0) {
+                    alert(data.msg);
+                    hideResetModal();
+                } else {
+                    alert('重置失败：' + data.msg);
+                }
+            } catch (e) {
+                alert('重置失败：' + e.message);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '重置';
+            }
+        }
+
+        async function deleteUser(id, username) {
+            if (!confirm(`确定删除账号「${username}」吗？此操作不可恢复。`)) return;
+            try {
+                const resp = await fetch('/api/users/delete', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ id })
+                });
+                const data = await resp.json();
+                if (data.code === 0) {
+                    alert(data.msg);
+                    loadUsers(currentPage);
+                } else {
+                    alert('删除失败：' + data.msg);
+                }
+            } catch (e) {
+                alert('删除失败：' + e.message);
+            }
+        }
+
+        async function forceOffline(id, username) {
+            if (!confirm(`确定强制下线账号「${username}」吗？该账号会立即失效需重新登录。`)) return;
+            try {
+                const resp = await fetch('/api/users/toggle-status', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ id })
+                });
+                const data = await resp.json();
+                if (data.code === 0) {
+                    alert(data.msg);
+                } else {
+                    alert('操作失败：' + data.msg);
+                }
+            } catch (e) {
+                alert('操作失败：' + e.message);
+            }
+        }
+
+        async function loadUsers(page) {
+            currentPage = page;
+            const keyword = document.getElementById('searchKeyword').value.trim();
+            const tbody = document.getElementById('userTable');
+            tbody.innerHTML = '<div style="text-align:center;padding:40px;color:#999;">加载中...</div>';
+
+            try {
+                const resp = await fetch(`/api/users/list?page=${page}&pageSize=${pageSize}&keyword=${encodeURIComponent(keyword)}`);
+                const data = await resp.json();
+                if (data.code !== 0) {
+                    tbody.innerHTML = `<div style="text-align:center;padding:40px;color:#ff4d4f;">${data.msg}</div>`;
+                    return;
+                }
+                const list = data.data.list;
+                const total = data.data.total;
+                if (!list.length) {
+                    tbody.innerHTML = `<div class="empty"><div class="empty-icon">👤</div><div>暂无账号数据</div></div>`;
+                    document.getElementById('pagination').innerHTML = '';
+                    return;
+                }
+
+                const currentUid = window.__currentUid || 0;
+                let html = '<table><thead><tr>' +
+                    '<th style="width:60px;">ID</th>' +
+                    '<th>用户名</th>' +
+                    '<th style="width:100px;">角色</th>' +
+                    '<th style="width:180px;">创建时间</th>' +
+                    '<th style="width:180px;">最后登录</th>' +
+                    '<th style="width:240px;">操作</th>' +
+                    '</tr></thead><tbody>';
+                list.forEach(u => {
+                    const isSelf = u.id === currentUid;
+                    const isAdminUser = u.username === 'admin';
+                    const roleBadge = u.role === 'admin'
+                        ? '<span class="role-badge role-admin">管理员</span>'
+                        : '<span class="role-badge role-user">子账号</span>';
+                    const createdAt = u.created_at ? u.created_at.replace('T', ' ').slice(0, 19) : '-';
+                    const lastLogin = u.last_login ? u.last_login.replace('T', ' ').slice(0, 19) : '从未登录';
+                    html += `<tr>
+                        <td>${u.id}</td>
+                        <td style="font-weight:500;">${u.username}${isSelf ? ' <span style="color:#52c41a;font-size:12px;">（我）</span>' : ''}</td>
+                        <td>${roleBadge}</td>
+                        <td style="color:#606770;font-size:13px;">${createdAt}</td>
+                        <td style="color:#606770;font-size:13px;">${lastLogin}</td>
+                        <td><div class="action-btns">
+                            <button class="action-btn action-reset" onclick="showResetModal(${u.id}, '${u.username}')" ${isSelf ? 'disabled' : ''}>重置密码</button>
+                            <button class="action-btn action-offline" onclick="forceOffline(${u.id}, '${u.username}')" ${isSelf ? 'disabled' : ''}>强制下线</button>
+                            <button class="action-btn action-delete" onclick="deleteUser(${u.id}, '${u.username}')" ${isSelf || isAdminUser ? 'disabled' : ''}>删除</button>
+                        </div></td>
+                    </tr>`;
+                });
+                html += '</tbody></table>';
+                tbody.innerHTML = html;
+
+                // 分页
+                const totalPages = Math.ceil(total / pageSize);
+                let pag = '';
+                if (totalPages > 1) {
+                    pag += `<button class="page-btn" ${page <= 1 ? 'disabled' : ''} onclick="loadUsers(${page - 1})">上一页</button>`;
+                    for (let i = 1; i <= totalPages; i++) {
+                        if (i === 1 || i === totalPages || Math.abs(i - page) <= 2) {
+                            pag += `<button class="page-btn ${i === page ? 'active' : ''}" onclick="loadUsers(${i})">${i}</button>`;
+                        } else if (Math.abs(i - page) === 3) {
+                            pag += `<span style="color:#999;">...</span>`;
+                        }
+                    }
+                    pag += `<button class="page-btn" ${page >= totalPages ? 'disabled' : ''} onclick="loadUsers(${page + 1})">下一页</button>`;
+                }
+                document.getElementById('pagination').innerHTML = pag;
+            } catch (e) {
+                tbody.innerHTML = `<div style="text-align:center;padding:40px;color:#ff4d4f;">加载失败：${e.message}</div>`;
+            }
+        }
+
+        // 获取当前用户ID用于页面渲染
+        async function loadCurrentUid() {
+            try {
+                const resp = await fetch('/api/auth/me');
+                const data = await resp.json();
+                if (data.code === 0 && data.data) {
+                    window.__currentUid = data.data.id;
+                }
+            } catch (e) {}
+        }
+
+        (async () => {
+            if (await checkLogin()) {
+                await loadCurrentUid();
+                loadUsers(1);
+            }
+        })();
+    </script>
+</body>
+</html>

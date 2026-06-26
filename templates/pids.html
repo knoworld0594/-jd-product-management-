@@ -1,0 +1,971 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PID 管理 - 京东联盟商品管理系统</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: #f5f6fa;
+            color: #333;
+            min-height: 100vh;
+            display: flex;
+        }
+        .sidebar-nav {
+            width: 220px;
+            flex-shrink: 0;
+            background: linear-gradient(180deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            display: flex;
+            flex-direction: column;
+            position: fixed;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            z-index: 100;
+            box-shadow: 2px 0 10px rgba(0,0,0,0.08);
+        }
+        .sidebar-logo {
+            padding: 24px 20px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        .sidebar-logo h1 {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+        .sidebar-logo p {
+            font-size: 12px;
+            opacity: 0.7;
+        }
+        .sidebar-menu {
+            flex: 1;
+            padding: 12px 10px;
+            overflow-y: auto;
+        }
+        .sidebar-menu a {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 11px 14px;
+            color: rgba(255,255,255,0.85);
+            text-decoration: none;
+            font-size: 14px;
+            border-radius: 8px;
+            margin-bottom: 4px;
+            transition: all 0.2s;
+        }
+        .sidebar-menu a:hover {
+            background: rgba(255,255,255,0.12);
+            color: white;
+        }
+        .sidebar-menu a.active {
+            background: rgba(255,255,255,0.2);
+            color: white;
+            font-weight: 500;
+        }
+        .sidebar-menu a .menu-icon {
+            width: 18px;
+            text-align: center;
+            font-size: 16px;
+        }
+        .sidebar-footer {
+            padding: 16px 14px;
+            border-top: 1px solid rgba(255,255,255,0.1);
+        }
+        .sidebar-user {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+        .sidebar-user .avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 15px;
+            font-weight: 600;
+        }
+        .sidebar-user .user-name {
+            font-size: 13px;
+            font-weight: 500;
+        }
+        .sidebar-user .user-role {
+            font-size: 11px;
+            opacity: 0.7;
+            margin-top: 2px;
+        }
+        .sidebar-footer .logout-btn {
+            width: 100%;
+            background: rgba(255,255,255,0.15);
+            color: white;
+            border: 1px solid rgba(255,255,255,0.2);
+            padding: 8px 14px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: all 0.2s;
+        }
+        .sidebar-footer .logout-btn:hover {
+            background: rgba(255,255,255,0.25);
+        }
+        .main-wrapper {
+            flex: 1;
+            margin-left: 220px;
+            min-width: 0;
+            min-height: 100vh;
+        }
+
+        .container { max-width: 1400px; margin: 24px auto; padding: 0 24px; }
+        .card {
+            background: white; border-radius: 12px; padding: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.04); margin-bottom: 24px;
+        }
+        .card-title {
+            font-size: 16px; font-weight: 600; margin-bottom: 16px;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .btn {
+            padding: 8px 18px; border: none; border-radius: 8px;
+            font-size: 14px; cursor: pointer; transition: all 0.2s;
+            display: inline-flex; align-items: center; gap: 6px;
+        }
+        .btn-primary { background: linear-gradient(135deg, #667eea, #764ba2); color: white; }
+        .btn-primary:hover { opacity: 0.9; }
+        .btn-success { background: #52c41a; color: white; }
+        .btn-success:hover { background: #49ad17; }
+        .btn-warning { background: #faad14; color: white; }
+        .btn-warning:hover { background: #d49100; }
+        .btn-danger { background: #ff4d4f; color: white; }
+        .btn-danger:hover { background: #e63e40; }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        .toolbar { display: flex; gap: 12px; margin-bottom: 16px; align-items: center; }
+        .toolbar input {
+            padding: 8px 12px; border: 1px solid #e4e6eb;
+            border-radius: 8px; font-size: 14px; outline: none;
+            transition: border-color 0.2s;
+        }
+        .toolbar input:focus { border-color: #667eea; }
+
+        table { width: 100%; border-collapse: collapse; }
+        th, td {
+            padding: 12px; text-align: left; border-bottom: 1px solid #f0f0f0;
+            font-size: 14px;
+        }
+        th { background: #fafbfc; font-weight: 600; color: #606770; font-size: 13px; }
+        tr:hover { background: #fafbfc; }
+        .status-badge {
+            display: inline-block; padding: 2px 8px; border-radius: 4px;
+            font-size: 12px;
+        }
+        .status-active { background: #f6ffed; color: #52c41a; }
+        .status-inactive { background: #f5f5f5; color: #999; }
+        .action-btns { display: flex; gap: 8px; }
+        .action-btn {
+            padding: 4px 10px; font-size: 12px; border: none;
+            border-radius: 4px; cursor: pointer; transition: all 0.2s;
+        }
+        .action-edit { background: #e6f4ff; color: #1890ff; }
+        .action-edit:hover { background: #bae0ff; }
+        .action-sync { background: #f6ffed; color: #52c41a; }
+        .action-sync:hover { background: #d9f7be; }
+        .action-delete { background: #fff2f0; color: #ff4d4f; }
+        .action-delete:hover { background: #ffccc7; }
+
+        .search-select {
+            position: relative;
+            display: inline-block;
+            min-width: 160px;
+        }
+        .search-select-input {
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid #e4e6eb;
+            border-radius: 8px;
+            font-size: 14px;
+            outline: none;
+            box-sizing: border-box;
+            cursor: pointer;
+            background: white;
+        }
+        .search-select-input:focus { border-color: #667eea; }
+        .search-select-dropdown {
+            position: absolute;
+            top: calc(100% + 4px);
+            left: 0;
+            right: 0;
+            max-height: 280px;
+            overflow-y: auto;
+            background: white;
+            border: 1px solid #e4e6eb;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+            z-index: 100;
+            display: none;
+        }
+        .search-select-dropdown.show { display: block; }
+        .search-select-option {
+            padding: 8px 12px;
+            font-size: 13px;
+            cursor: pointer;
+            color: #333;
+            border-bottom: 1px solid #f5f5f5;
+        }
+        .search-select-option:hover { background: #f0f3ff; color: #667eea; }
+        .search-select-option.selected { background: #eef1ff; color: #667eea; }
+        .search-select-empty {
+            padding: 12px;
+            text-align: center;
+            color: #999;
+            font-size: 13px;
+        }
+
+        .category-filter-bar {
+            padding: 12px 16px;
+            background: #fafbfc;
+            border-top: 1px solid #f0f0f0;
+            border-bottom: 1px solid #f0f0f0;
+            margin-bottom: 16px;
+        }
+        .category-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 6px 0;
+            flex-wrap: wrap;
+        }
+        .category-label {
+            font-size: 13px;
+            color: #999;
+            min-width: 60px;
+            flex-shrink: 0;
+        }
+        .category-tags {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            flex: 1;
+        }
+        .category-tag {
+            padding: 4px 12px;
+            font-size: 13px;
+            color: #666;
+            background: white;
+            border: 1px solid #e4e6eb;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .category-tag:hover {
+            border-color: #667eea;
+            color: #667eea;
+        }
+        .category-tag.active {
+            background: #fff1f0;
+            border-color: #ff4d4f;
+            color: #ff4d4f;
+        }
+        .category-tag.all {
+            color: #333;
+        }
+        .category-more {
+            font-size: 13px;
+            color: #667eea;
+            cursor: pointer;
+            padding: 4px 8px;
+            transition: color 0.2s;
+        }
+        .category-more:hover {
+            color: #5568d3;
+        }
+
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.5); display: none;
+            align-items: center; justify-content: center; z-index: 1000;
+        }
+        .modal-overlay.show { display: flex; }
+        .modal {
+            background: white; border-radius: 12px; padding: 28px;
+            width: 480px; max-width: 90%;
+        }
+        .modal h3 { margin-bottom: 20px; font-size: 18px; }
+        .form-group { margin-bottom: 16px; }
+        .form-group label {
+            display: block; font-size: 14px; color: #606770;
+            margin-bottom: 6px; font-weight: 500;
+        }
+        .form-group input, .form-group select, .form-group textarea {
+            width: 100%; padding: 10px 12px; border: 1px solid #e4e6eb;
+            border-radius: 8px; font-size: 14px; outline: none;
+            transition: border-color 0.2s;
+        }
+        .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+            border-color: #667eea;
+        }
+        .form-row { display: flex; gap: 12px; }
+        .form-row .form-group { flex: 1; }
+        .modal-footer {
+            display: flex; justify-content: flex-end; gap: 12px; margin-top: 24px;
+        }
+        .btn-cancel {
+            background: #f5f5f5; color: #666; border: 1px solid #e4e6eb;
+        }
+        .btn-cancel:hover { background: #e8e8e8; }
+
+        .pagination {
+            display: flex; justify-content: center; align-items: center;
+            gap: 8px; margin-top: 20px;
+        }
+        .page-btn {
+            padding: 6px 14px; border: 1px solid #e4e6eb;
+            background: white; border-radius: 6px; cursor: pointer; font-size: 14px;
+        }
+        .page-btn.active { background: #667eea; color: white; border-color: #667eea; }
+        .page-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        .empty { text-align: center; padding: 60px 20px; color: #999; }
+        .empty-icon { font-size: 48px; margin-bottom: 12px; }
+
+        .comm-section {
+            margin-top: 32px;
+            border-top: 2px solid #f0f0f0;
+            padding-top: 24px;
+        }
+    </style>
+</head>
+<body>
+    <div class="sidebar-nav">
+        <div class="sidebar-logo">
+            <h1>京东联盟</h1>
+            <p>商品管理系统</p>
+        </div>
+        <div class="sidebar-menu">
+            <a href="/">
+                <span class="menu-icon">🔍</span>
+                <span>商品搜索</span>
+            </a>
+            <a href="/library">
+                <span class="menu-icon">📦</span>
+                <span>商品库</span>
+            </a>
+            <a href="/pids" class="active">
+                <span class="menu-icon">💰</span>
+                <span>PID管理</span>
+            </a>
+            <a href="/promotion">
+                <span class="menu-icon">📝</span>
+                <span>线报商品</span>
+            </a>
+            <a href="/users" id="navUsers" style="display:none;">
+                <span class="menu-icon">👥</span>
+                <span>账号管理</span>
+            </a>
+        </div>
+        <div class="sidebar-footer" id="userInfo" style="display:none;">
+            <div class="sidebar-user">
+                <div class="avatar" id="userAvatar">A</div>
+                <div>
+                    <div class="user-name" id="userName"></div>
+                    <div class="user-role" id="userRole"></div>
+                </div>
+            </div>
+            <button class="logout-btn" onclick="logout()">退出登录</button>
+        </div>
+    </div>
+
+    <div class="main-wrapper">
+    <div class="container">
+        <div class="card">
+            <div class="card-title">
+                <span>PID 库</span>
+                <div style="display:flex;gap:10px;">
+                    <button class="btn btn-success" onclick="syncAllCommission()" id="syncAllBtn">同步所有PID佣金</button>
+                    <button class="btn btn-warning" onclick="fixMissingCommissions()" id="fixMissingBtn">补查缺失佣金</button>
+                    <button class="btn btn-primary" onclick="showAddModal()">+ 添加PID</button>
+                </div>
+            </div>
+            <div class="toolbar">
+                <input type="text" id="searchKeyword" placeholder="搜索名称或PID..." onkeypress="if(event.key==='Enter')loadPids(1)">
+                <button class="btn btn-primary" onclick="loadPids(1)">搜索</button>
+            </div>
+            <div id="pidTable">加载中...</div>
+            <div class="pagination" id="pidPagination"></div>
+        </div>
+
+        <div class="card comm-section">
+                <div class="card-title">
+                    <span>佣金数据对比</span>
+                    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+                        <input type="text" id="commKeyword" placeholder="搜商品名/SKU/链接..." style="padding:8px 12px;border:1px solid #e4e6eb;border-radius:8px;font-size:14px;width:200px;" onkeypress="if(event.key==='Enter')loadCommission(1)">
+                        <select id="commSortBy" onchange="loadCommission(1)" style="padding:8px 12px;border:1px solid #e4e6eb;border-radius:8px;font-size:14px;">
+                            <option value="max_share">按最高佣金</option>
+                            <option value="min_share">按最低佣金</option>
+                            <option value="diff">按佣金差额</option>
+                            <option value="in_order_count_30_days">按30天引单量</option>
+                            <option value="in_order_comm_30_days">按30天支出佣金</option>
+                            <option value="price">按价格</option>
+                            <option value="lowest_coupon_price">按券后价</option>
+                            <option value="pid_count">按PID数量</option>
+                        </select>
+                        <label style="display:flex;align-items:center;gap:4px;font-size:14px;cursor:pointer;white-space:nowrap;">
+                            <input type="checkbox" id="commHasDiff" onchange="loadCommission(1)" style="cursor:pointer;">仅看有差额
+                        </label>
+                        <button class="btn btn-primary" onclick="loadCommission(1)">查询</button>
+                        <button class="btn btn-default" onclick="clearCommCategoryFilter()" style="margin-left:auto;">清空类目筛选</button>
+                    </div>
+                </div>
+
+                <div class="category-filter-bar">
+                    <div class="category-row">
+                        <span class="category-label">一级类目</span>
+                        <div class="category-tags" id="commCid1Tags"></div>
+                        <span class="category-more" onclick="toggleCommMore('commCid1')" id="commCid1More">更多</span>
+                    </div>
+                    <div class="category-row" id="commCid2Row" style="display:none;">
+                        <span class="category-label">二级类目</span>
+                        <div class="category-tags" id="commCid2Tags"></div>
+                        <span class="category-more" onclick="toggleCommMore('commCid2')" id="commCid2More">更多</span>
+                    </div>
+                    <div class="category-row" id="commCid3Row" style="display:none;">
+                        <span class="category-label">三级类目</span>
+                        <div class="category-tags" id="commCid3Tags"></div>
+                        <span class="category-more" onclick="toggleCommMore('commCid3')" id="commCid3More">更多</span>
+                    </div>
+                </div>
+            <div id="commTable">加载中...</div>
+            <div class="pagination" id="commPagination"></div>
+        </div>
+    </div>
+    </div>
+
+    <div class="modal-overlay" id="pidModal">
+        <div class="modal">
+            <h3 id="modalTitle">添加PID</h3>
+            <div class="form-group">
+                <label>名称 *</label>
+                <input type="text" id="pidName" placeholder="如：主账号、测试账号">
+            </div>
+            <div class="form-group">
+                <label>PID *</label>
+                <input type="text" id="pidValue" placeholder="格式：联盟ID_应用ID_推广位ID">
+            </div>
+            <div class="form-group">
+                <label>状态</label>
+                <select id="pidStatus">
+                    <option value="1">启用</option>
+                    <option value="0">禁用</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Auth ID</label>
+                <input type="text" id="pidAuthId" placeholder="留空使用默认值">
+            </div>
+            <div class="form-group">
+                <label>备注</label>
+                <textarea id="pidRemark" rows="2" placeholder="选填"></textarea>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-cancel" onclick="hideModal()">取消</button>
+                <button class="btn btn-primary" onclick="savePid()" id="saveBtn">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentPage = 1;
+        let commPage = 1;
+        let editingId = null;
+
+        async function checkLogin() {
+            try {
+                const resp = await fetch('/api/auth/me');
+                const data = await resp.json();
+                if (data.code === 0 && data.data) {
+                    document.getElementById('userInfo').style.display = 'block';
+                    document.getElementById('userName').textContent = data.data.username;
+                    document.getElementById('userAvatar').textContent = data.data.username.charAt(0).toUpperCase();
+                    document.getElementById('userRole').textContent = data.data.role === 'admin' ? '管理员' : '普通用户';
+                    if (data.data.role === 'admin') {
+                        const navUsers = document.getElementById('navUsers');
+                        if (navUsers) navUsers.style.display = '';
+                    }
+                    return true;
+                }
+            } catch (e) {}
+            window.location.href = '/login';
+            return false;
+        }
+
+        async function logout() {
+            await fetch('/api/auth/logout', { method: 'POST' });
+            window.location.href = '/login';
+        }
+
+        function showAddModal() {
+            editingId = null;
+            document.getElementById('modalTitle').textContent = '添加PID';
+            document.getElementById('pidName').value = '';
+            document.getElementById('pidValue').value = '';
+            document.getElementById('pidStatus').value = '1';
+            document.getElementById('pidAuthId').value = '';
+            document.getElementById('pidRemark').value = '';
+            document.getElementById('pidModal').classList.add('show');
+        }
+
+        function showEditModal(pid) {
+            editingId = pid.id;
+            document.getElementById('modalTitle').textContent = '编辑PID';
+            document.getElementById('pidName').value = pid.name || '';
+            document.getElementById('pidValue').value = pid.pid || '';
+            document.getElementById('pidStatus').value = pid.status == 0 ? '0' : '1';
+            document.getElementById('pidAuthId').value = pid.auth_id || '';
+            document.getElementById('pidRemark').value = pid.remark || '';
+            document.getElementById('pidModal').classList.add('show');
+        }
+
+        function hideModal() {
+            document.getElementById('pidModal').classList.remove('show');
+        }
+
+        async function savePid() {
+            const name = document.getElementById('pidName').value.trim();
+            const pid = document.getElementById('pidValue').value.trim();
+            if (!name || !pid) {
+                alert('请填写名称和PID');
+                return;
+            }
+            const btn = document.getElementById('saveBtn');
+            btn.disabled = true;
+            btn.textContent = '保存中...';
+
+            try {
+                const body = {
+                    name, pid,
+                    status: parseInt(document.getElementById('pidStatus').value),
+                    authId: document.getElementById('pidAuthId').value.trim(),
+                    remark: document.getElementById('pidRemark').value.trim(),
+                };
+                if (editingId) {
+                    body.id = editingId;
+                }
+                const url = editingId ? '/api/pids/update' : '/api/pids/add';
+                const resp = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(body)
+                });
+                const data = await resp.json();
+                if (data.code === 0) {
+                    alert('保存成功');
+                    hideModal();
+                    loadPids(1);
+                    loadPidSelect();
+                } else {
+                    alert('保存失败：' + data.msg);
+                }
+            } catch (e) {
+                alert('保存失败：' + e.message);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '保存';
+            }
+        }
+
+        async function deletePid(id, name) {
+            if (!confirm(`确定要删除 PID「${name}」吗？相关佣金数据也会被删除。`)) return;
+            try {
+                const resp = await fetch('/api/pids/delete', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ id })
+                });
+                const data = await resp.json();
+                if (data.code === 0) {
+                    alert('删除成功');
+                    loadPids(1);
+                    loadPidSelect();
+                } else {
+                    alert('删除失败：' + data.msg);
+                }
+            } catch (e) {
+                alert('删除失败：' + e.message);
+            }
+        }
+
+        async function syncCommission(pidId, pidName) {
+            if (!confirm(`确定要同步 PID「${pidName}」的佣金数据吗？\n这将查询商品库中所有商品的佣金，可能需要较长时间。`)) return;
+            try {
+                const resp = await fetch('/api/pids/sync-commission', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ pidId })
+                });
+                const data = await resp.json();
+                if (data.code === 0) {
+                    alert(`同步完成！\n总数：${data.data.total}\n成功：${data.data.success}\n失败：${data.data.fail}`);
+                    loadCommission(1);
+                } else {
+                    alert('同步失败：' + data.msg);
+                }
+            } catch (e) {
+                alert('同步失败：' + e.message);
+            }
+        }
+
+        async function syncAllCommission() {
+            if (!confirm('确定要同步所有启用PID的佣金数据吗？这可能需要很长时间。')) return;
+            const btn = document.getElementById('syncAllBtn');
+            btn.disabled = true;
+            btn.textContent = '同步中...';
+            try {
+                const resp = await fetch('/api/pids/sync-commission', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({})
+                });
+                const data = await resp.json();
+                if (data.code === 0) {
+                    alert('全部同步完成！');
+                    loadCommission(1);
+                } else {
+                    alert('同步失败：' + data.msg);
+                }
+            } catch (e) {
+                alert('同步失败：' + e.message);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '同步所有PID佣金';
+            }
+        }
+
+        async function fixMissingCommissions() {
+            const btn = document.getElementById('fixMissingBtn');
+            btn.disabled = true;
+            btn.textContent = '补查中...';
+            try {
+                const resp = await fetch('/api/pids/fix-missing-commissions', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' }
+                });
+                const data = await resp.json();
+                if (data.code === 0) {
+                    alert(data.msg);
+                    loadCommission(1);
+                } else {
+                    alert('补查失败：' + data.msg);
+                }
+            } catch (e) {
+                alert('补查失败：' + e.message);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '补查缺失佣金';
+            }
+        }
+
+        async function loadPids(page) {
+            currentPage = page || 1;
+            const keyword = document.getElementById('searchKeyword').value;
+            try {
+                const resp = await fetch(`/api/pids/list?page=${currentPage}&pageSize=10&keyword=${encodeURIComponent(keyword)}`);
+                const data = await resp.json();
+                if (data.code === 0) {
+                    renderPidTable(data.data.list);
+                    renderPagination('pidPagination', currentPage, data.data.total, 10, loadPids);
+                }
+            } catch (e) {
+                document.getElementById('pidTable').innerHTML = '<div class="empty">加载失败</div>';
+            }
+        }
+
+        function renderPidTable(pids) {
+            const container = document.getElementById('pidTable');
+            if (!pids || pids.length === 0) {
+                container.innerHTML = '<div class="empty"><div class="empty-icon">📋</div><p>暂无PID数据，点击右上角添加</p></div>';
+                return;
+            }
+            container.innerHTML = `
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>名称</th>
+                            <th>PID</th>
+                            <th>状态</th>
+                            <th>备注</th>
+                            <th>创建时间</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${pids.map(p => `
+                            <tr>
+                                <td>${p.id}</td>
+                                <td><strong>${p.name}</strong></td>
+                                <td style="font-family:monospace;font-size:12px;">${p.pid}</td>
+                                <td><span class="status-badge ${p.status === 1 ? 'status-active' : 'status-inactive'}">${p.status === 1 ? '启用' : '禁用'}</span></td>
+                                <td>${p.remark || '-'}</td>
+                                <td style="font-size:12px;color:#999;">${p.created_at ? p.created_at.substring(0, 16) : '-'}</td>
+                                <td>
+                                    <div class="action-btns">
+                                        <button class="action-btn action-edit" onclick='showEditModal(${JSON.stringify(p).replace(/'/g, "\\'")})'>编辑</button>
+                                        <button class="action-btn action-sync" onclick="syncCommission(${p.id}, '${p.name}')">同步佣金</button>
+                                        <button class="action-btn action-delete" onclick="deletePid(${p.id}, '${p.name}')">删除</button>
+                                    </div>
+                                </td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            `;
+        }
+
+        async function loadPidSelect() {
+            try {
+                const resp = await fetch('/api/pids/all');
+                const data = await resp.json();
+                if (data.code === 0) {
+                    return data.data;
+                }
+            } catch (e) {}
+            return [];
+        }
+
+        async function loadCommission(page) {
+            commPage = page || 1;
+            const keyword = document.getElementById('commKeyword').value;
+            const sortBy = document.getElementById('commSortBy').value;
+            const hasDiff = document.getElementById('commHasDiff').checked;
+            try {
+                const resp = await fetch(`/api/pids/commission-pivot?page=${commPage}&pageSize=20&keyword=${encodeURIComponent(keyword)}&sortBy=${sortBy}&sortOrder=desc&hasDiff=${hasDiff}&cid1=${commCid1}&cid2=${commCid2}&cid3=${commCid3}`);
+                const data = await resp.json();
+                if (data.code === 0) {
+                    renderCommTable(data.data.list, data.data.pidList);
+                    renderPagination('commPagination', commPage, data.data.total, 20, loadCommission);
+                }
+            } catch (e) {
+                document.getElementById('commTable').innerHTML = '<div class="empty">加载失败</div>';
+            }
+        }
+
+        function renderCommTable(records, pidList) {
+            const container = document.getElementById('commTable');
+            if (!records || records.length === 0) {
+                container.innerHTML = '<div class="empty"><div class="empty-icon">💰</div><p>暂无佣金数据，先添加PID并同步佣金吧</p></div>';
+                return;
+            }
+
+            const pids = pidList || [];
+
+            function getGoodsImg(r) {
+                let imgUrl = '';
+                try {
+                    const imgs = JSON.parse(r.image_list || '[]');
+                    if (imgs && imgs.length > 0) imgUrl = imgs[0].url || imgs[0];
+                } catch(e) {}
+                if (!imgUrl && r.white_image) imgUrl = r.white_image;
+                return imgUrl;
+            }
+
+            container.innerHTML = `
+                <div style="overflow-x:auto;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th style="min-width:80px;">主图</th>
+                                <th style="min-width:280px;">商品名称</th>
+                                <th style="min-width:90px;">价格</th>
+                                <th style="min-width:90px;">券后价</th>
+                                <th style="min-width:90px;">最高佣金</th>
+                                <th style="min-width:90px;">最低佣金</th>
+                                <th style="min-width:80px;">佣金差额</th>
+                                <th style="min-width:90px;">30天引单量</th>
+                                <th style="min-width:100px;">30天支出佣金</th>
+                                <th style="min-width:70px;">PID数</th>
+                                ${pids.map(p => `<th style="min-width:100px;text-align:center;">${p.name}</th>`).join('')}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${records.map(r => {
+                                const maxShare = r.max_share ? r.max_share.toFixed(2) : '-';
+                                const minShare = r.min_share ? r.min_share.toFixed(2) : '-';
+                                const diff = (r.max_share != null && r.min_share != null) ? (r.max_share - r.min_share).toFixed(2) : '-';
+                                const inOrderCount = r.in_order_count_30_days != null ? r.in_order_count_30_days.toLocaleString() : '-';
+                                const inOrderComm = r.in_order_comm_30_days != null ? '¥' + r.in_order_comm_30_days.toFixed(2) : '-';
+                                const imgUrl = getGoodsImg(r);
+                                return `
+                            <tr>
+                                <td>
+                                    <a href="${r.material_url ? 'https://' + r.material_url : 'https://item.jd.com/' + r.item_id + '.html'}" target="_blank">
+                                        ${imgUrl ? `<img src="${imgUrl}" style="width:60px;height:60px;object-fit:cover;border-radius:6px;" onerror="this.style.display='none'">` : '<div style="width:60px;height:60px;background:#f5f5f5;border-radius:6px;display:flex;align-items:center;justify-content:center;color:#ccc;font-size:12px;">无图</div>'}
+                                    </a>
+                                </td>
+                                <td style="max-width:300px;">
+                                    <div><a href="${r.material_url ? 'https://' + r.material_url : 'https://item.jd.com/' + r.item_id + '.html'}" target="_blank" style="color:#333;text-decoration:none;">${r.sku_name || '-'}</a></div>
+                                    <div style="font-size:12px;color:#999;margin-top:4px;">
+                                        ${r.sku_id ? `<span style="color:#667eea;">ID:${r.sku_id}</span>` : ''}
+                                        ${r.shop_name ? `${r.sku_id ? ' · ' : ''}${r.shop_name}` : ''}
+                                    </div>
+                                </td>
+                                <td>¥${r.price?.toFixed(2) || '-'}</td>
+                                <td style="color:#ff4d4f;">¥${r.lowest_coupon_price?.toFixed(2) || '-'}</td>
+                                <td style="color:#52c41a;font-weight:500;">${maxShare}%</td>
+                                <td style="color:#faad14;">${minShare}%</td>
+                                <td style="font-weight:600;color:${diff > 0 ? '#ff4d4f' : '#999'};">${diff > 0 ? '+' + diff : diff}%</td>
+                                <td style="text-align:center;">${inOrderCount}</td>
+                                <td style="text-align:center;color:#faad14;">${inOrderComm}</td>
+                                <td style="text-align:center;">${r.pid_count || 0}</td>
+                                ${pids.map(p => {
+                                    const comm = r.pid_commissions ? r.pid_commissions[p.id] : null;
+                                    if (!comm || comm.commission_share == null) {
+                                        return '<td style="text-align:center;color:#ccc;">-</td>';
+                                    }
+                                    const isMax = r.max_share != null && Math.abs(comm.commission_share - r.max_share) < 0.001;
+                                    const color = isMax ? '#ff4d4f' : '#52c41a';
+                                    const bg = isMax ? 'background:#fff1f0;' : '';
+                                    return `<td style="text-align:center;font-weight:${isMax ? '700' : '500'};color:${color};${bg}">${comm.commission_share.toFixed(2)}%</td>`;
+                                }).join('')}
+                            </tr>
+                                `;
+                            }).join('')}
+                        </tbody>
+                    </table>
+                </div>
+            `;
+        }
+
+        function renderPagination(containerId, page, total, pageSize, callback) {
+            const container = document.getElementById(containerId);
+            const totalPages = Math.ceil(total / pageSize);
+            if (totalPages <= 1) {
+                container.innerHTML = '';
+                return;
+            }
+            let html = `<button class="page-btn" ${page <= 1 ? 'disabled' : ''} onclick="${callback.name}(${page - 1})">上一页</button>`;
+            const start = Math.max(1, page - 2);
+            const end = Math.min(totalPages, page + 2);
+            for (let i = start; i <= end; i++) {
+                html += `<button class="page-btn ${i === page ? 'active' : ''}" onclick="${callback.name}(${i})">${i}</button>`;
+            }
+            html += `<button class="page-btn" ${page >= totalPages ? 'disabled' : ''} onclick="${callback.name}(${page + 1})">下一页</button>`;
+            html += `<span style="margin-left:12px;color:#999;font-size:13px;">共 ${total} 条</span>`;
+            container.innerHTML = html;
+        }
+
+        let commCid1 = 0, commCid2 = 0, commCid3 = 0;
+        let commCid1List = [], commCid2List = [], commCid3List = [];
+        let commCid1DisplayAll = false, commCid2DisplayAll = false, commCid3DisplayAll = false;
+
+        async function loadCommCategories() {
+            try {
+                const res = await fetch('/api/category/all?grade=0');
+                const data = await res.json();
+                if (data.code === 0 && data.data) {
+                    commCid1List = data.data;
+                    renderCommTags('commCid1');
+                }
+            } catch (e) { console.error(e); }
+        }
+
+        function renderCommTags(level) {
+            const containerId = `commCid${level}Tags`;
+            const container = document.getElementById(containerId);
+            const list = level === '1' ? commCid1List : level === '2' ? commCid2List : commCid3List;
+            const selectedId = level === '1' ? commCid1 : level === '2' ? commCid2 : commCid3;
+            const displayAll = level === '1' ? commCid1DisplayAll : level === '2' ? commCid2DisplayAll : commCid3DisplayAll;
+
+            const limit = displayAll ? list.length : 15;
+            const items = list.slice(0, limit);
+
+            let html = `<span class="category-tag all ${selectedId === 0 ? 'active' : ''}" onclick="selectCommCategory(${level}, 0)">全部</span>`;
+            html += items.map(c => `
+                <span class="category-tag ${selectedId === c.cid ? 'active' : ''}" onclick="selectCommCategory(${level}, ${c.cid})">${c.name}</span>
+            `).join('');
+            container.innerHTML = html;
+
+            document.getElementById(`commCid${level}More`).style.display = list.length > 15 ? 'block' : 'none';
+        }
+
+        function toggleCommMore(level) {
+            if (level === 'commCid1') { commCid1DisplayAll = !commCid1DisplayAll; }
+            else if (level === 'commCid2') { commCid2DisplayAll = !commCid2DisplayAll; }
+            else if (level === 'commCid3') { commCid3DisplayAll = !commCid3DisplayAll; }
+            renderCommTags(level.replace('commCid', ''));
+        }
+
+        async function selectCommCategory(level, cid) {
+            if (level === 1) {
+                commCid1 = cid;
+                commCid2 = 0;
+                commCid3 = 0;
+                document.getElementById('commCid3Row').style.display = 'none';
+                commCid3List = [];
+                if (!cid) {
+                    document.getElementById('commCid2Row').style.display = 'none';
+                    commCid2List = [];
+                } else {
+                    document.getElementById('commCid2Row').style.display = '';
+                    try {
+                        const res = await fetch(`/api/category/all?grade=1&parentId=${cid}`);
+                        const data = await res.json();
+                        if (data.code === 0 && data.data) {
+                            commCid2List = data.data;
+                            commCid2DisplayAll = false;
+                            renderCommTags('2');
+                        }
+                    } catch (e) { console.error(e); }
+                }
+            } else if (level === 2) {
+                commCid2 = cid;
+                commCid3 = 0;
+                document.getElementById('commCid3Row').style.display = 'none';
+                commCid3List = [];
+                if (cid) {
+                    document.getElementById('commCid3Row').style.display = '';
+                    try {
+                        const res = await fetch(`/api/category/all?grade=2&parentId=${cid}`);
+                        const data = await res.json();
+                        if (data.code === 0 && data.data) {
+                            commCid3List = data.data;
+                            commCid3DisplayAll = false;
+                            renderCommTags('3');
+                        }
+                    } catch (e) { console.error(e); }
+                }
+            } else if (level === 3) {
+                commCid3 = cid;
+            }
+            renderCommTags(level.toString());
+            loadCommission(1);
+        }
+
+        function clearCommCategoryFilter() {
+            commCid1 = 0;
+            commCid2 = 0;
+            commCid3 = 0;
+            commCid1DisplayAll = false;
+            commCid2DisplayAll = false;
+            commCid3DisplayAll = false;
+            document.getElementById('commCid2Row').style.display = 'none';
+            document.getElementById('commCid3Row').style.display = 'none';
+            commCid2List = [];
+            commCid3List = [];
+            renderCommTags('1');
+            loadCommission(1);
+        }
+
+        checkLogin().then(() => {
+            loadPids(1);
+            loadCommCategories();
+            loadCommission(1);
+        });
+    </script>
+</body>
+</html>
